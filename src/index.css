@@ -1,0 +1,231 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import "tailwindcss";
+
+@font-face {
+    font-family: 'Grift';
+    src: url('/fonts/Grift Variable-VF.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+}
+
+@theme {
+    --color-brand-green: #79BD03;
+    --color-font-white: #ffffff;
+    --color-font-black: #222222;
+    --color-bg-black: #161616;
+
+    --spacing-gap-12: 12px;
+    --spacing-gap-8: 8px;
+    --spacing-gap-24: 24px;
+    --spacing-gap-10: 10px;
+
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system;
+    --font-heading: "Grift", ui-sans-serif, system-ui, -apple-system;
+}
+
+/* Custom text utility classes */
+@utility text-heading-xl {
+    font-family: var(--font-heading);
+    font-size: 116px;
+    line-height: 150%;
+}
+
+@utility text-heading-lg {
+    font-family: var(--font-heading);
+    font-size: 48px;
+    line-height: 56px;
+}
+
+@utility text-body-lg {
+    font-family: var(--font-sans);
+    font-size: 18px;
+    line-height: 28.9px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--color-bg-black);
+    color: var(--color-font-white);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--font-heading);
+}
+
+#root {
+    width: 100%;
+    min-height: 100vh;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #27272a;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3f3f46;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #3f3f46;
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #52525b;
+}
+
+/* Form animations */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-in {
+    animation: slideIn 0.3s ease-out;
+}
+
+/* Focus states for accessibility */
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+}
+
+/* Loading spinner animation */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* React Flow styling overrides for glassmorphism theme */
+.react-flow__renderer {
+  background-color: #111111;
+  background-image: radial-gradient(#222222 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.react-flow__node {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  color: var(--color-font-white);
+  font-family: var(--font-sans);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+.react-flow__handle {
+  width: 20px;
+  height: 20px;
+  background: var(--color-brand-green) !important;
+  border: 3.5px solid var(--color-bg-black) !important;
+  cursor: crosshair;
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  z-index: 50 !important;
+  box-shadow: 0 0 10px rgba(121, 189, 3, 0.8), inset 0 0 4px rgba(255, 255, 255, 0.4);
+}
+
+.react-flow__handle::after {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  right: -15px;
+  bottom: -15px;
+  border-radius: 50%;
+  cursor: crosshair;
+  pointer-events: all;
+  background: transparent;
+  z-index: 60 !important;
+}
+
+.react-flow__handle:hover {
+  transform: scale(1.25);
+  background: #96f005 !important;
+  box-shadow: 0 0 15px rgba(150, 240, 5, 1.0), 0 0 30px rgba(150, 240, 5, 0.5);
+}
+
+.react-flow__edge-path {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 2.5;
+  transition: stroke 0.25s ease;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--color-brand-green);
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--color-brand-green);
+}
+
+/* Make edges super easy to select by expanding their clickable hitbox */
+.react-flow__edge-interaction {
+  stroke-width: 24px !important;
+  stroke: transparent !important;
+  cursor: pointer;
+}
+
+.react-flow__controls {
+  background: #1e1e1e !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: #1e1e1e !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  fill: #ffffff !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #2d2d2d !important;
+}
