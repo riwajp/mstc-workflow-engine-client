@@ -707,14 +707,14 @@ function WorkflowOrchestratorApp() {
       />
 
       {/* Main workspace splits */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden" style={{ minHeight: 0 }}>
         {/* Left Side catalog pane */}
         {mode === "design" && (
           <Sidebar nodeDefinitions={nodeDefinitions} skills={skills} />
         )}
 
-        {/* Center Canvas panel */}
-        <div className="flex-1 relative bg-zinc-950" ref={reactFlowWrapper}>
+        {/* Center Canvas panel — only shown in design mode */}
+        {mode === "design" && <div className="flex-1 relative bg-zinc-950" ref={reactFlowWrapper}>
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -803,7 +803,7 @@ function WorkflowOrchestratorApp() {
               )}
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Right Side panel splits */}
         {mode === "design" && selectedNodeId && (
@@ -826,25 +826,20 @@ function WorkflowOrchestratorApp() {
         )}
 
         {mode === "execution" && (
-          <>
-            <SimulationPanel
-              workflowId={workflow?.id || DEFAULT_WORKFLOW_ID}
-              workflowVersion={workflowVersion}
-              activeExecutionId={activeExecutionId}
-              setActiveExecutionId={setActiveExecutionId}
-              executions={executions}
-              refreshExecutions={refreshExecutions}
-              nodeDefinitions={nodeDefinitions}
-              currentWorkflow={serializeWorkflow(nodes, edges)}
-              humans={humans}
-              skills={skills}
-            />
-            <StateViewerPanel
-              stateKeys={getAllStateKeys()}
-              mode="simulation"
-              stateValues={executions.find((e) => e.id === activeExecutionId)?.state || {}}
-            />
-          </>
+          <SimulationPanel
+            workflowId={workflow?.id || DEFAULT_WORKFLOW_ID}
+            workflowVersion={workflowVersion}
+            activeExecutionId={activeExecutionId}
+            setActiveExecutionId={setActiveExecutionId}
+            executions={executions}
+            refreshExecutions={refreshExecutions}
+            nodeDefinitions={nodeDefinitions}
+            currentWorkflow={serializeWorkflow(nodes, edges)}
+            humans={humans}
+            skills={skills}
+            nodes={nodes}
+            edges={edges}
+          />
         )}
       </div>
     </div>

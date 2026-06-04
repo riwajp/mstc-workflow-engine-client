@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  Play, 
-  GitFork, 
-  Cpu, 
-  Layers, 
-  FileText, 
-  Clock, 
-  X, 
-  AlertTriangle 
+import {
+  Plus,
+  Search,
+  Trash2,
+  Play,
+  GitFork,
+  Cpu,
+  Layers,
+  Clock,
+  X,
+  AlertTriangle,
 } from "lucide-react";
 import api from "../api.js";
 
@@ -20,6 +19,14 @@ interface DashboardProps {
   onDeleteWorkflow: (id: string) => void;
   onCreateWorkflow: (name: string, description: string) => void;
 }
+
+// Utility: generate slug from name
+const toSlug = (name: string) =>
+  name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 export const Dashboard: React.FC<DashboardProps> = ({
   workflows,
@@ -37,8 +44,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [runDeployment, setRunDeployment] = useState<any | null>(null);
   const [initialStateStr, setInitialStateStr] = useState("{\n  \n}");
 
+  // Card hover state map
+  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+
   const fetchDeployments = () => {
-    api.listDeployments()
+    api
+      .listDeployments()
       .then((data) => setDeployments(data))
       .catch((err) => console.error("Failed to load deployments:", err));
   };
@@ -47,20 +58,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
     fetchDeployments();
   }, [workflows]);
 
-  // Helper to determine if a workflow is a draft
   const isDraft = (wf: any) => {
     return !wf.version || wf.version === "0.0.0-draft" || wf.version.includes("draft");
   };
 
-  // Filter workflows based on query and tab selection
   const filteredWorkflows = workflows.filter((wf) => {
-    const matchesSearch = 
+    const matchesSearch =
       (wf.name || wf.id || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (wf.id || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (wf.description || "").toLowerCase().includes(searchQuery.toLowerCase());
 
     const isWfDraft = isDraft(wf);
-    const matchesTab = 
+    const matchesTab =
       filterTab === "all" ||
       (filterTab === "published" && !isWfDraft) ||
       (filterTab === "draft" && isWfDraft);
@@ -68,7 +77,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return matchesSearch && matchesTab;
   });
 
-  // Calculate statistics
   const totalCount = workflows.length;
   const draftCount = workflows.filter(isDraft).length;
   const publishedCount = totalCount - draftCount;
@@ -83,7 +91,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   };
 
   const confirmDelete = (wf: any, e: React.MouseEvent) => {
-    e.stopPropagation(); // prevent opening card
+    e.stopPropagation();
     setWorkflowToDelete(wf);
   };
 
@@ -94,7 +102,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  // Format date safely
   const formatDate = (dateStr: string) => {
     try {
       const date = new Date(dateStr);
@@ -111,324 +118,727 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const tabs: { key: "all" | "published" | "draft" | "deployed"; label: string; count: number }[] = [
+    { key: "all", label: "All Workflows", count: totalCount },
+    { key: "published", label: "Published", count: publishedCount },
+    { key: "draft", label: "Drafts", count: draftCount },
+    { key: "deployed", label: "Production Deployments", count: deployments.length },
+  ];
+
   return (
-    <div className="flex-1 flex flex-col overflow-y-auto bg-zinc-950 text-font-white p-8 custom-scrollbar">
-      {/* Top Banner section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-linear-to-r from-brand-green to-lime-400 bg-clip-text text-transparent">
-            Workflow Studio
+    <div
+      style={{
+        flex: 1,
+        overflowY: "auto",
+        background: "var(--bg)",
+        color: "var(--text)",
+        minHeight: "100vh",
+      }}
+    >
+      {/* Sticky Header Bar */}
+      <div
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 40,
+          height: 60,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 28px",
+          background: "rgba(22,22,22,0.85)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+          borderBottom: "1px solid var(--border)",
+        }}
+      >
+        {/* Left: Logo */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <circle cx="13" cy="13" r="12" stroke="var(--green)" strokeWidth="1.5" />
+            <circle cx="13" cy="7" r="2.5" fill="var(--green)" />
+            <circle cx="7" cy="19" r="2.5" fill="var(--green)" opacity="0.7" />
+            <circle cx="19" cy="19" r="2.5" fill="var(--green)" opacity="0.7" />
+            <line x1="13" y1="9.5" x2="7" y2="16.5" stroke="var(--green)" strokeWidth="1.2" opacity="0.6" />
+            <line x1="13" y1="9.5" x2="19" y2="16.5" stroke="var(--green)" strokeWidth="1.2" opacity="0.6" />
+          </svg>
+          <span
+            style={{
+              fontFamily: "var(--font-heading)",
+              fontWeight: 700,
+              fontSize: 17,
+              letterSpacing: "-0.02em",
+              color: "var(--text)",
+            }}
+          >
+            Workflow Orchestrator
+          </span>
+        </div>
+
+        {/* Right: Docs link + Avatar */}
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <button
+            style={{
+              background: "none",
+              border: "none",
+              color: "var(--text-dim)",
+              fontSize: 13,
+              cursor: "pointer",
+              padding: "5px 8px",
+              borderRadius: "var(--r-sm)",
+            }}
+          >
+            Docs &amp; API
+          </button>
+          <div
+            style={{
+              width: 1,
+              height: 22,
+              background: "var(--border)",
+            }}
+          />
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: "50%",
+              background: "linear-gradient(135deg, var(--green), var(--green-bright))",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#11210a",
+              letterSpacing: "0.02em",
+              flexShrink: 0,
+            }}
+          >
+            WO
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div
+        style={{
+          maxWidth: 1240,
+          margin: "0 auto",
+          padding: "32px 28px",
+        }}
+      >
+        {/* Title Row */}
+        <div style={{ marginBottom: 24 }}>
+          <h1
+            style={{
+              fontFamily: "var(--font-heading)",
+              fontSize: 30,
+              fontWeight: 600,
+              color: "var(--text)",
+              margin: 0,
+              lineHeight: 1.2,
+            }}
+          >
+            Workflow Hub
           </h1>
-          <p className="text-zinc-400 text-sm mt-1">
-            Build, test, and orchestrate automated AI & human review verification workflows.
+          <p
+            style={{
+              fontSize: 14,
+              color: "var(--text-dim)",
+              margin: "6px 0 0",
+            }}
+          >
+            Orchestrate, simulate and deploy decisioning pipelines.
           </p>
         </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="flex items-center space-x-2 bg-brand-green hover:bg-brand-green/90 text-font-black font-bold px-4 py-2.5 rounded-xl text-xs transition-all shadow-lg shadow-brand-green/10 cursor-pointer"
+
+        {/* Stat Strip */}
+        <div
+          style={{
+            background: "var(--bg-card)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--r-lg)",
+            display: "flex",
+            marginBottom: 28,
+            overflow: "hidden",
+          }}
         >
-          <Plus className="w-4 h-4" />
-          <span>New Workflow</span>
-        </button>
-      </div>
-
-      {/* Stats Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-zinc-900/40 border border-zinc-900 rounded-2xl p-5 flex items-center space-x-4">
-          <div className="p-3 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400">
-            <Layers className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{totalCount}</div>
-            <div className="text-zinc-400 text-[11px] uppercase tracking-wider font-semibold">Total Pipelines</div>
-          </div>
-        </div>
-        <div className="bg-zinc-900/40 border border-zinc-900 rounded-2xl p-5 flex items-center space-x-4">
-          <div className="p-3 bg-brand-green/10 rounded-xl border border-brand-green/20 text-brand-green">
-            <Cpu className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{publishedCount}</div>
-            <div className="text-zinc-400 text-[11px] uppercase tracking-wider font-semibold">Published Systems</div>
-          </div>
-        </div>
-        <div className="bg-zinc-900/40 border border-zinc-900 rounded-2xl p-5 flex items-center space-x-4">
-          <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{draftCount}</div>
-            <div className="text-zinc-400 text-[11px] uppercase tracking-wider font-semibold">Draft Schemas</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Control bar */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-900 pb-4 mb-6 gap-4">
-        {/* Search */}
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search workflows by name..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-zinc-900/50 border border-zinc-800 focus:border-brand-green/40 focus:bg-zinc-900/80 rounded-xl text-xs text-font-white placeholder-zinc-500 transition-all"
-          />
-        </div>
-
-        {/* Filters */}
-        <div className="flex bg-zinc-900/60 p-0.5 rounded-xl border border-zinc-900 space-x-0.5 w-full md:w-auto">
-          <button
-            onClick={() => setFilterTab("all")}
-            className={`flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              filterTab === "all"
-                ? "bg-zinc-800 text-font-white border border-zinc-700/30 shadow-sm"
-                : "text-zinc-400 hover:text-font-white"
-            }`}
-          >
-            All Workflows ({totalCount})
-          </button>
-          <button
-            onClick={() => setFilterTab("published")}
-            className={`flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              filterTab === "published"
-                ? "bg-zinc-800 text-font-white border border-zinc-700/30 shadow-sm"
-                : "text-zinc-400 hover:text-font-white"
-            }`}
-          >
-            Published ({publishedCount})
-          </button>
-          <button
-            onClick={() => setFilterTab("draft")}
-            className={`flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              filterTab === "draft"
-                ? "bg-zinc-800 text-font-white border border-zinc-700/30 shadow-sm"
-                : "text-zinc-400 hover:text-font-white"
-            }`}
-          >
-            Drafts ({draftCount})
-          </button>
-          <button
-            onClick={() => setFilterTab("deployed")}
-            className={`flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              filterTab === "deployed"
-                ? "bg-zinc-800 text-font-white border border-zinc-700/30 shadow-sm"
-                : "text-zinc-400 hover:text-font-white"
-            }`}
-          >
-            Production Deployments ({deployments.length})
-          </button>
-        </div>
-      </div>
-
-      {/* Workflow/Deployment grid */}
-      {filterTab === "deployed" ? (
-        deployments.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-zinc-900 rounded-3xl p-12 text-center bg-zinc-900/10 min-h-[300px]">
-            <div className="bg-zinc-900/80 p-4 rounded-full border border-zinc-800/50 mb-4 text-zinc-555">
-              <Cpu className="w-8 h-8" />
-            </div>
-            <h3 className="text-sm font-bold text-zinc-300">No production deployments found</h3>
-            <p className="text-zinc-500 text-xs mt-1 max-w-sm">
-              Deploy your first workflow from the Canvas Designer to make it available for production-ready, persistent runtimes.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {deployments
-              .filter((dep) => dep.name.toLowerCase().includes(searchQuery.toLowerCase()) || dep.id.toLowerCase().includes(searchQuery.toLowerCase()))
-              .map((dep) => {
-                const nodeCount = dep.nodes?.length || 0;
-                const edgeCount = dep.flows?.length || 0;
-
-                return (
-                  <div
-                    key={dep.id}
-                    className="group relative bg-zinc-900/30 border border-zinc-900 hover:border-sky-500/30 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-sky-500/5 flex flex-col justify-between h-[180px]"
-                  >
-                    <div>
-                      <div className="flex justify-between items-start mb-2.5">
-                        <div className="p-2 bg-zinc-950/80 rounded-xl border border-zinc-850 text-zinc-400 group-hover:text-sky-400 group-hover:border-sky-400/20 transition-colors">
-                          <Cpu className="w-4 h-4" />
-                        </div>
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wide font-mono bg-sky-500/5 text-sky-400 border-sky-400/20">
-                          v{dep.version}
-                        </span>
-                      </div>
-
-                      <h3 className="font-bold text-font-white text-sm group-hover:text-sky-400 transition-colors truncate max-w-[200px]" title={dep.name}>
-                        {dep.name}
-                      </h3>
-                      
-                      <p className="text-[10px] text-zinc-550 font-mono mt-1.5 select-all">
-                        ID: {dep.id}
-                      </p>
-                    </div>
-
-                    <div className="flex justify-between items-center border-t border-zinc-900/50 pt-3 mt-3">
-                      <div className="flex items-center space-x-3 text-[10px] text-zinc-550">
-                        <span className="flex items-center space-x-1">
-                          <Layers className="w-3 h-3" />
-                          <span>{nodeCount} Nodes</span>
-                        </span>
-                        <span className="flex items-center space-x-1">
-                          <GitFork className="w-3 h-3" />
-                          <span>{edgeCount} Flows</span>
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          setRunDeployment(dep);
-                          setInitialStateStr("{\n  \n}");
-                        }}
-                        className="flex items-center space-x-1 bg-sky-500 hover:bg-sky-400 text-font-black font-semibold px-3 py-1 rounded-lg text-[10px] transition-colors cursor-pointer"
-                        title="Start Production Execution"
-                      >
-                        <Play className="w-3 h-3 text-font-black" />
-                        <span>Run Production</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        )
-      ) : (
-        filteredWorkflows.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-zinc-900 rounded-3xl p-12 text-center bg-zinc-900/10 min-h-[300px]">
-            <div className="bg-zinc-900/80 p-4 rounded-full border border-zinc-800/50 mb-4 text-zinc-555">
-              <GitFork className="w-8 h-8" />
-            </div>
-            <h3 className="text-sm font-bold text-zinc-300">No workflows found</h3>
-            <p className="text-zinc-555 text-xs mt-1 max-w-sm">
-              {searchQuery 
-                ? "We couldn't find any workflows matching your search query. Try adjusting your filters."
-                : "Kickstart your workspace by creating a workflow pipeline from scratch."}
-            </p>
-            {!searchQuery && (
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="mt-4 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-300 hover:text-font-white text-xs px-4 py-2 rounded-xl transition-all cursor-pointer"
+          {[
+            { label: "Total Workflows", value: totalCount, dot: "var(--blue)" },
+            { label: "Published Systems", value: publishedCount, dot: "var(--green)" },
+            { label: "Draft Schemas", value: draftCount, dot: "var(--amber)" },
+          ].map((stat, i) => (
+            <div
+              key={stat.label}
+              style={{
+                flex: 1,
+                padding: "20px 28px",
+                borderLeft: i > 0 ? "1px solid var(--border)" : "none",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 7,
+                  marginBottom: 10,
+                }}
               >
-                Get Started
-              </button>
-            )}
+                <div
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    background: stat.dot,
+                    flexShrink: 0,
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: "var(--text-dim)",
+                    fontWeight: 500,
+                  }}
+                >
+                  {stat.label}
+                </span>
+              </div>
+              <div
+                style={{
+                  fontFamily: "var(--font-heading)",
+                  fontSize: 32,
+                  fontWeight: 600,
+                  color: "var(--text)",
+                  lineHeight: 1,
+                }}
+              >
+                {stat.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Control Bar */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            marginBottom: 22,
+            flexWrap: "wrap",
+          }}
+        >
+          {/* Search */}
+          <div style={{ position: "relative", maxWidth: 360, flex: "1 1 220px" }}>
+            <Search
+              style={{
+                position: "absolute",
+                left: 11,
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: 14,
+                height: 14,
+                color: "var(--text-faint)",
+                pointerEvents: "none",
+              }}
+            />
+            <input
+              type="text"
+              placeholder="Search by name, ID or description…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: "100%",
+                paddingLeft: 34,
+                paddingRight: 12,
+                paddingTop: 8,
+                paddingBottom: 8,
+                background: "var(--bg-input)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--r-md)",
+                color: "var(--text)",
+                fontSize: 13,
+                outline: "none",
+                boxSizing: "border-box",
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = "var(--border-strong)";
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = "var(--border)";
+              }}
+            />
           </div>
+
+          {/* Filter Tabs */}
+          <div
+            style={{
+              display: "flex",
+              background: "var(--bg-elev)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--r-md)",
+              padding: 4,
+              gap: 4,
+            }}
+          >
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setFilterTab(tab.key)}
+                style={{
+                  padding: "5px 12px",
+                  borderRadius: 6,
+                  border: "none",
+                  background: filterTab === tab.key ? "var(--bg-card-hover)" : "transparent",
+                  color: filterTab === tab.key ? "var(--text)" : "var(--text-dim)",
+                  fontSize: 12.5,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  transition: "background 0.15s, color 0.15s",
+                }}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            ))}
+          </div>
+
+          {/* New Workflow Button */}
+          <button
+            onClick={() => setShowCreateModal(true)}
+            style={{
+              marginLeft: "auto",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 7,
+              background: "var(--green)",
+              color: "#11210a",
+              fontWeight: 600,
+              fontSize: 13,
+              padding: "8px 16px",
+              borderRadius: "var(--r-md)",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            <Plus style={{ width: 15, height: 15 }} />
+            New Workflow
+          </button>
+        </div>
+
+        {/* Grid / Content */}
+        {filterTab === "deployed" ? (
+          deployments.length === 0 ? (
+            <EmptyState icon={<Cpu style={{ width: 32, height: 32 }} />} message="No production deployments found." />
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))",
+                gap: 20,
+              }}
+            >
+              {deployments
+                .filter(
+                  (dep) =>
+                    dep.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    dep.id.toLowerCase().includes(searchQuery.toLowerCase())
+                )
+                .map((dep) => {
+                  const nodeCount = dep.nodes?.length || 0;
+                  const edgeCount = dep.flows?.length || 0;
+                  return (
+                    <div
+                      key={dep.id}
+                      style={{
+                        background: "var(--bg-card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: "var(--r-lg)",
+                        padding: "20px 20px 18px",
+                        minHeight: 168,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        boxShadow: "var(--shadow-card)",
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                          <h3 style={{ fontSize: 16.5, fontWeight: 600, color: "var(--text)", margin: 0 }}>
+                            {dep.name}
+                          </h3>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontFamily: "var(--font-mono)",
+                              fontWeight: 600,
+                              color: "var(--blue)",
+                              background: "var(--blue-dim)",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            v{dep.version}
+                          </span>
+                        </div>
+                        <p style={{ fontSize: 12, color: "var(--text-faint)", fontFamily: "var(--font-mono)", margin: 0 }}>
+                          {dep.id}
+                        </p>
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginTop: 16,
+                          paddingTop: 14,
+                          borderTop: "1px solid var(--border-faint)",
+                        }}
+                      >
+                        <div style={{ display: "flex", gap: 14, fontSize: 12.5, color: "var(--text-faint)" }}>
+                          <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                            <Layers style={{ width: 12, height: 12 }} />
+                            {nodeCount} nodes
+                          </span>
+                          <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                            <GitFork style={{ width: 12, height: 12 }} />
+                            {edgeCount} flows
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setRunDeployment(dep);
+                            setInitialStateStr("{\n  \n}");
+                          }}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            background: "var(--blue)",
+                            color: "#0a1521",
+                            fontWeight: 600,
+                            fontSize: 12,
+                            padding: "6px 12px",
+                            borderRadius: "var(--r-sm)",
+                            border: "none",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Play style={{ width: 12, height: 12 }} />
+                          Run
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )
+        ) : filteredWorkflows.length === 0 ? (
+          <EmptyState
+            icon={<Search style={{ width: 32, height: 32 }} />}
+            message="No workflows match your filters."
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))",
+              gap: 20,
+            }}
+          >
             {filteredWorkflows.map((wf) => {
               const draft = isDraft(wf);
               const nodeCount = wf.nodes?.length || 0;
               const edgeCount = wf.edges?.length || 0;
+              const isHovered = hoveredCard === wf.id;
 
               return (
                 <div
                   key={wf.id}
-                  onClick={() => onSelectWorkflow(wf.id, "docs")}
-                  className="group relative bg-zinc-900/30 hover:bg-zinc-900/60 border border-zinc-900 hover:border-brand-green/30 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-green/5 cursor-pointer flex flex-col justify-between h-[180px]"
+                  onClick={() => onSelectWorkflow(wf.id, "design")}
+                  onMouseEnter={() => setHoveredCard(wf.id)}
+                  onMouseLeave={() => setHoveredCard(null)}
+                  style={{
+                    position: "relative",
+                    minHeight: 168,
+                    borderRadius: "var(--r-lg)",
+                    background: isHovered ? "var(--bg-card-hover)" : "var(--bg-card)",
+                    border: isHovered ? "1px solid var(--border-strong)" : "1px solid var(--border)",
+                    cursor: "pointer",
+                    boxShadow: "var(--shadow-card)",
+                    transition: "background 0.15s, border-color 0.15s",
+                    padding: "20px 20px 18px",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    overflow: "hidden",
+                  }}
                 >
+                  {/* Card Header */}
                   <div>
-                    <div className="flex justify-between items-start mb-2.5">
-                      <div className="p-2 bg-zinc-950/80 rounded-xl border border-zinc-850 text-zinc-400 group-hover:text-brand-green group-hover:border-brand-green/20 transition-colors">
-                        <GitFork className="w-4 h-4" />
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <h3
+                          style={{
+                            fontSize: 16.5,
+                            fontWeight: 600,
+                            color: "var(--text)",
+                            margin: 0,
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {wf.name || wf.id || "Untitled Workflow"}
+                        </h3>
+                        {wf.deployed && (
+                          <div
+                            style={{
+                              width: 6,
+                              height: 6,
+                              borderRadius: "50%",
+                              background: "var(--violet)",
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
                       </div>
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wide font-mono ${
-                        draft 
-                          ? "bg-zinc-950/50 text-zinc-555 border-zinc-850" 
-                          : "bg-brand-green/5 text-brand-green border-brand-green/20"
-                      }`}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontFamily: "var(--font-mono)",
+                          fontWeight: 600,
+                          color: draft ? "var(--text-faint)" : "var(--green)",
+                          background: draft ? "rgba(255,255,255,0.05)" : "var(--green-dim)",
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                          flexShrink: 0,
+                        }}
+                      >
                         {draft ? "Draft" : `v${wf.version}`}
                       </span>
                     </div>
 
-                    <h3 className="font-bold text-font-white text-sm group-hover:text-brand-green transition-colors truncate max-w-[200px]" title={wf.name || wf.id}>
-                      {wf.name || wf.id || "Untitled Workflow"}
-                    </h3>
-                    
-                    <p className="text-zinc-555 text-xs mt-1.5 line-clamp-2 h-8 pr-2">
+                    {/* Description */}
+                    <p
+                      style={{
+                        fontSize: 13,
+                        color: "var(--text-dim)",
+                        lineHeight: 1.55,
+                        margin: 0,
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      }}
+                    >
                       {wf.description || "No description provided."}
                     </p>
                   </div>
 
-                  <div className="flex justify-between items-center border-t border-zinc-900/50 pt-3 mt-3">
-                    <div className="flex items-center space-x-3 text-[10px] text-zinc-555">
-                      <span className="flex items-center space-x-1">
-                        <Layers className="w-3 h-3" />
-                        <span>{nodeCount} Nodes</span>
-                      </span>
-                      <span className="flex items-center space-x-1">
-                        <GitFork className="w-3 h-3" />
-                        <span>{edgeCount} Edges</span>
-                      </span>
-                      <span className="flex items-center space-x-1">
-                        <Clock className="w-3 h-3" />
-                        <span>{formatDate(wf.updatedAt)}</span>
-                      </span>
-                    </div>
+                  {/* Meta row (fade out on hover) */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 14,
+                      fontSize: 12.5,
+                      color: "var(--text-faint)",
+                      marginTop: 14,
+                      opacity: isHovered ? 0 : 1,
+                      transition: "opacity 0.15s",
+                      pointerEvents: isHovered ? "none" : "auto",
+                    }}
+                  >
+                    <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <Layers style={{ width: 12, height: 12 }} />
+                      {nodeCount} nodes
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <GitFork style={{ width: 12, height: 12 }} />
+                      {edgeCount} edges
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <Clock style={{ width: 12, height: 12 }} />
+                      {formatDate(wf.updatedAt)}
+                    </span>
+                  </div>
 
-                    <div className="flex items-center space-x-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                  {/* Hover Actions */}
+                  {isHovered && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: 18,
+                        left: 18,
+                        right: 18,
+                        display: "flex",
+                        gap: 8,
+                        alignItems: "center",
+                        opacity: isHovered ? 1 : 0,
+                        transition: "opacity 0.15s",
+                      }}
+                    >
+                      {/* Open Canvas */}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectWorkflow(wf.id, "design");
                         }}
-                        className="p-1.5 hover:bg-zinc-800/80 hover:text-font-white text-zinc-500 rounded-lg transition-colors cursor-pointer"
-                        title="Open Designer"
+                        style={{
+                          flex: 1,
+                          padding: "7px 0",
+                          background: "var(--bg-elev)",
+                          border: "1px solid var(--border)",
+                          borderRadius: "var(--r-sm)",
+                          color: "var(--text)",
+                          fontSize: 12.5,
+                          fontWeight: 500,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 6,
+                        }}
                       >
-                        <GitFork className="w-3.5 h-3.5" />
+                        <Layers style={{ width: 13, height: 13 }} />
+                        Open Canvas
                       </button>
+
+                      {/* Simulate (only published) */}
                       {!draft && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             onSelectWorkflow(wf.id, "execution");
                           }}
-                          className="p-1.5 hover:bg-zinc-800/80 hover:text-brand-green text-zinc-500 rounded-lg transition-colors cursor-pointer"
-                          title="Run Simulation"
+                          style={{
+                            flex: 1,
+                            padding: "7px 0",
+                            background: "transparent",
+                            border: "1px solid var(--green)",
+                            borderRadius: "var(--r-sm)",
+                            color: "var(--green)",
+                            fontSize: 12.5,
+                            fontWeight: 500,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 6,
+                          }}
                         >
-                          <Play className="w-3.5 h-3.5" />
+                          <Play style={{ width: 13, height: 13 }} />
+                          Simulate
                         </button>
                       )}
+
+                      {/* Delete */}
                       <button
                         onClick={(e) => confirmDelete(wf, e)}
-                        className="p-1.5 hover:bg-red-950/30 hover:text-red-400 text-zinc-555 rounded-lg transition-colors cursor-pointer"
-                        title="Delete Workflow"
+                        style={{
+                          width: 34,
+                          height: 34,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          background: "transparent",
+                          border: "1px solid var(--border)",
+                          borderRadius: "var(--r-sm)",
+                          color: "var(--coral)",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 style={{ width: 14, height: 14 }} />
                       </button>
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}
           </div>
-        )
-      )}
+        )}
+      </div>
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div 
-            className="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-2xl p-6 shadow-2xl relative animate-slide-in"
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.6)",
+            backdropFilter: "blur(3px)",
+            WebkitBackdropFilter: "blur(3px)",
+            zIndex: 50,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div
+            style={{
+              width: 480,
+              background: "var(--bg-elev)",
+              border: "1px solid var(--border-strong)",
+              borderRadius: "var(--r-xl)",
+              boxShadow: "var(--shadow-pop)",
+              padding: "28px 28px 24px",
+              position: "relative",
+              animation: "popIn 0.18s cubic-bezier(0.34,1.56,0.64,1)",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowCreateModal(false)}
-              className="absolute right-4 top-4 text-zinc-500 hover:text-font-white p-1 rounded-lg hover:bg-zinc-850 transition-colors"
+              style={{
+                position: "absolute",
+                right: 16,
+                top: 16,
+                background: "none",
+                border: "none",
+                color: "var(--text-dim)",
+                cursor: "pointer",
+                padding: 4,
+                borderRadius: "var(--r-sm)",
+              }}
             >
-              <X className="w-4 h-4" />
+              <X style={{ width: 16, height: 16 }} />
             </button>
 
-            <h2 className="text-base font-bold text-font-white mb-1">Create Workflow</h2>
-            <p className="text-zinc-555 text-xs mb-6">
-              Create a new workflow configuration. You can drag nodes to design the flow.
+            <h2
+              style={{
+                fontSize: 17,
+                fontWeight: 600,
+                color: "var(--text)",
+                margin: "0 0 4px",
+                fontFamily: "var(--font-heading)",
+              }}
+            >
+              New Workflow
+            </h2>
+            <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "0 0 24px" }}>
+              Create a new decisioning workflow from scratch.
             </p>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
-              <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-zinc-400 mb-1.5">
+            <form onSubmit={handleCreateSubmit}>
+              <div style={{ marginBottom: 16 }}>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: "var(--text-dim)",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    marginBottom: 6,
+                  }}
+                >
                   Workflow Name *
                 </label>
                 <input
@@ -437,37 +847,125 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   placeholder="e.g. Loan Eligibility Verification"
                   value={newWfName}
                   onChange={(e) => setNewWfName(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-855 focus:border-brand-green/40 rounded-xl text-xs text-font-white"
+                  style={{
+                    width: "100%",
+                    padding: "9px 12px",
+                    background: "var(--bg-input)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--r-md)",
+                    color: "var(--text)",
+                    fontSize: 13,
+                    outline: "none",
+                    boxSizing: "border-box",
+                  }}
+                  onFocus={(e) => (e.target.style.borderColor = "var(--border-strong)")}
+                  onBlur={(e) => (e.target.style.borderColor = "var(--border)")}
                 />
               </div>
 
-              <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-zinc-400 mb-1.5">
-                  Description
+              <div style={{ marginBottom: 16 }}>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: "var(--text-dim)",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    marginBottom: 6,
+                  }}
+                >
+                  Description <span style={{ color: "var(--text-faint)", textTransform: "none", fontWeight: 400 }}>(optional)</span>
                 </label>
                 <textarea
                   placeholder="Describe the objective and policies of this workflow..."
                   value={newWfDesc}
                   onChange={(e) => setNewWfDesc(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-855 focus:border-brand-green/40 rounded-xl text-xs text-font-white resize-none custom-scrollbar"
+                  style={{
+                    width: "100%",
+                    padding: "9px 12px",
+                    background: "var(--bg-input)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--r-md)",
+                    color: "var(--text)",
+                    fontSize: 13,
+                    outline: "none",
+                    resize: "none",
+                    boxSizing: "border-box",
+                  }}
+                  onFocus={(e) => (e.target.style.borderColor = "var(--border-strong)")}
+                  onBlur={(e) => (e.target.style.borderColor = "var(--border)")}
                 />
               </div>
 
-              <div className="flex justify-end space-x-2.5 pt-4 border-t border-zinc-900">
+              {/* Slug preview */}
+              {newWfName.trim() && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    marginBottom: 20,
+                    padding: "8px 12px",
+                    background: "var(--bg-sunken)",
+                    borderRadius: "var(--r-sm)",
+                    border: "1px solid var(--border-faint)",
+                  }}
+                >
+                  <span style={{ fontSize: 12, color: "var(--text-faint)" }}>Slug:</span>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontFamily: "var(--font-mono)",
+                      color: "var(--green-bright)",
+                    }}
+                  >
+                    {toSlug(newWfName)}
+                  </span>
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: 10,
+                  paddingTop: 20,
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 hover:bg-zinc-850 text-zinc-400 hover:text-font-white border border-zinc-800 rounded-xl text-xs transition-colors cursor-pointer"
+                  style={{
+                    padding: "8px 16px",
+                    background: "transparent",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--r-md)",
+                    color: "var(--text-dim)",
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!newWfName.trim()}
-                  className="px-4 py-2 bg-brand-green hover:bg-brand-green/90 text-font-black font-bold rounded-xl text-xs transition-all shadow-lg shadow-brand-green/5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  style={{
+                    padding: "8px 18px",
+                    background: "var(--green)",
+                    border: "none",
+                    borderRadius: "var(--r-md)",
+                    color: "#11210a",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: newWfName.trim() ? "pointer" : "not-allowed",
+                    opacity: newWfName.trim() ? 1 : 0.5,
+                  }}
                 >
-                  Create Pipeline
+                  Create &amp; Open
                 </button>
               </div>
             </form>
@@ -477,35 +975,109 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Delete Confirmation Modal */}
       {workflowToDelete && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div 
-            className="bg-zinc-900 border border-zinc-800 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative animate-slide-in"
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.6)",
+            backdropFilter: "blur(3px)",
+            WebkitBackdropFilter: "blur(3px)",
+            zIndex: 50,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+          onClick={() => setWorkflowToDelete(null)}
+        >
+          <div
+            style={{
+              width: 420,
+              background: "var(--bg-elev)",
+              border: "1px solid var(--border-strong)",
+              borderRadius: "var(--r-xl)",
+              boxShadow: "var(--shadow-pop)",
+              padding: "28px 28px 24px",
+              animation: "popIn 0.18s cubic-bezier(0.34,1.56,0.64,1)",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center space-x-3 mb-4 text-red-400">
-              <div className="p-2 bg-red-950/50 rounded-xl border border-red-900/30">
-                <AlertTriangle className="w-5 h-5" />
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                marginBottom: 14,
+              }}
+            >
+              <div
+                style={{
+                  padding: 8,
+                  background: "rgba(255,111,97,0.12)",
+                  borderRadius: "var(--r-sm)",
+                  border: "1px solid rgba(255,111,97,0.2)",
+                  color: "var(--coral)",
+                  display: "flex",
+                }}
+              >
+                <AlertTriangle style={{ width: 18, height: 18 }} />
               </div>
-              <h2 className="text-sm font-bold text-font-white">Delete Workflow</h2>
+              <h2
+                style={{
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: "var(--text)",
+                  margin: 0,
+                  fontFamily: "var(--font-heading)",
+                }}
+              >
+                Delete Workflow
+              </h2>
             </div>
-
-            <p className="text-zinc-555 text-xs leading-relaxed mb-6">
-              Are you sure you want to delete <span className="font-bold text-font-white">"{workflowToDelete.name}"</span>? 
-              This will permanently delete the workflow, all version snapshots, history, and simulation runs. This action cannot be undone.
+            <p style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 24px" }}>
+              Are you sure you want to delete{" "}
+              <span style={{ fontWeight: 600, color: "var(--text)" }}>
+                "{workflowToDelete.name}"
+              </span>
+              ? This will permanently delete the workflow, all version snapshots, history, and simulation runs. This action cannot be undone.
             </p>
-
-            <div className="flex justify-end space-x-2.5 border-t border-zinc-900 pt-4">
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 10,
+                paddingTop: 18,
+                borderTop: "1px solid var(--border)",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setWorkflowToDelete(null)}
-                className="px-4 py-2 hover:bg-zinc-850 text-zinc-400 hover:text-font-white border border-zinc-800 rounded-xl text-xs transition-colors cursor-pointer"
+                style={{
+                  padding: "8px 16px",
+                  background: "transparent",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--r-md)",
+                  color: "var(--text-dim)",
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleDeleteSubmit}
-                className="px-4 py-2 bg-red-650 hover:bg-red-650/90 text-font-white font-bold rounded-xl text-xs transition-all cursor-pointer"
+                style={{
+                  padding: "8px 18px",
+                  background: "var(--coral)",
+                  border: "none",
+                  borderRadius: "var(--r-md)",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
               >
                 Delete
               </button>
@@ -516,68 +1088,188 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Run Production Execution Modal */}
       {runDeployment && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div 
-            className="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-2xl p-6 shadow-2xl relative animate-slide-in"
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.6)",
+            backdropFilter: "blur(3px)",
+            WebkitBackdropFilter: "blur(3px)",
+            zIndex: 50,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+          onClick={() => setRunDeployment(null)}
+        >
+          <div
+            style={{
+              width: 480,
+              background: "var(--bg-elev)",
+              border: "1px solid var(--border-strong)",
+              borderRadius: "var(--r-xl)",
+              boxShadow: "var(--shadow-pop)",
+              padding: "28px 28px 24px",
+              position: "relative",
+              animation: "popIn 0.18s cubic-bezier(0.34,1.56,0.64,1)",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setRunDeployment(null)}
-              className="absolute right-4 top-4 text-zinc-500 hover:text-font-white p-1 rounded-lg hover:bg-zinc-850 transition-colors"
+              style={{
+                position: "absolute",
+                right: 16,
+                top: 16,
+                background: "none",
+                border: "none",
+                color: "var(--text-dim)",
+                cursor: "pointer",
+                padding: 4,
+                borderRadius: "var(--r-sm)",
+              }}
             >
-              <X className="w-4 h-4" />
+              <X style={{ width: 16, height: 16 }} />
             </button>
 
-            <h2 className="text-base font-bold text-font-white mb-1 flex items-center space-x-2">
-              <Cpu className="w-4 h-4 text-sky-400" />
-              <span>Run Production Deployment</span>
-            </h2>
-            <p className="text-zinc-500 text-xs mb-4">
-              Start a new, persistent background production execution of <span className="font-semibold text-font-white">"{runDeployment.name}" (v{runDeployment.version})</span>.
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+              <Cpu style={{ width: 16, height: 16, color: "var(--blue)" }} />
+              <h2
+                style={{
+                  fontSize: 17,
+                  fontWeight: 600,
+                  color: "var(--text)",
+                  margin: 0,
+                  fontFamily: "var(--font-heading)",
+                }}
+              >
+                Run Production Deployment
+              </h2>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "0 0 20px" }}>
+              Start a persistent execution of{" "}
+              <span style={{ fontWeight: 600, color: "var(--text)" }}>
+                "{runDeployment.name}" (v{runDeployment.version})
+              </span>
+              .
             </p>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[10px] uppercase tracking-wider font-semibold text-zinc-400 mb-1.5">
-                  Initial State (JSON)
-                </label>
-                <textarea
-                  value={initialStateStr}
-                  onChange={(e) => setInitialStateStr(e.target.value)}
-                  rows={6}
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-850 focus:border-sky-400/40 rounded-xl text-xs text-font-white font-mono resize-none custom-scrollbar"
-                />
-              </div>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "var(--text-dim)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  marginBottom: 6,
+                }}
+              >
+                Initial State (JSON)
+              </label>
+              <textarea
+                value={initialStateStr}
+                onChange={(e) => setInitialStateStr(e.target.value)}
+                rows={6}
+                style={{
+                  width: "100%",
+                  padding: "9px 12px",
+                  background: "var(--bg-input)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--r-md)",
+                  color: "var(--text)",
+                  fontSize: 13,
+                  fontFamily: "var(--font-mono)",
+                  outline: "none",
+                  resize: "none",
+                  boxSizing: "border-box",
+                }}
+                onFocus={(e) => (e.target.style.borderColor = "var(--border-strong)")}
+                onBlur={(e) => (e.target.style.borderColor = "var(--border)")}
+              />
+            </div>
 
-              <div className="flex justify-end space-x-2.5 pt-4 border-t border-zinc-900">
-                <button
-                  type="button"
-                  onClick={() => setRunDeployment(null)}
-                  className="px-4 py-2 hover:bg-zinc-850 text-zinc-400 hover:text-font-white border border-zinc-800 rounded-xl text-xs transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const parsed = JSON.parse(initialStateStr);
-                      await api.executeDeployment(runDeployment.id, parsed);
-                      alert(`Production execution initiated successfully for deployment ${runDeployment.name}!`);
-                      setRunDeployment(null);
-                    } catch (err: any) {
-                      alert(`Failed to start production execution: ${err.message || String(err)}`);
-                    }
-                  }}
-                  className="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-font-black font-bold rounded-xl text-xs transition-all shadow-lg shadow-sky-500/5 cursor-pointer"
-                >
-                  Trigger Execution
-                </button>
-              </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 10,
+                paddingTop: 20,
+                borderTop: "1px solid var(--border)",
+                marginTop: 20,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setRunDeployment(null)}
+                style={{
+                  padding: "8px 16px",
+                  background: "transparent",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--r-md)",
+                  color: "var(--text-dim)",
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const parsed = JSON.parse(initialStateStr);
+                    await api.executeDeployment(runDeployment.id, parsed);
+                    alert(`Production execution initiated successfully for deployment ${runDeployment.name}!`);
+                    setRunDeployment(null);
+                  } catch (err: any) {
+                    alert(`Failed to start production execution: ${err.message || String(err)}`);
+                  }
+                }}
+                style={{
+                  padding: "8px 18px",
+                  background: "var(--blue)",
+                  border: "none",
+                  borderRadius: "var(--r-md)",
+                  color: "#0a1521",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Trigger Execution
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      <style>{`
+        @keyframes popIn {
+          from { opacity: 0; transform: scale(0.94) translateY(6px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+      `}</style>
     </div>
   );
 };
+
+// Empty state helper
+const EmptyState: React.FC<{ icon: React.ReactNode; message: string }> = ({ icon, message }) => (
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 80,
+      color: "var(--text-faint)",
+      textAlign: "center",
+    }}
+  >
+    <div style={{ marginBottom: 14, opacity: 0.4 }}>{icon}</div>
+    <p style={{ fontSize: 14, color: "var(--text-dim)", margin: 0 }}>{message}</p>
+  </div>
+);
