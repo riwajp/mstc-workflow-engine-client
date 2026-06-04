@@ -1,5 +1,5 @@
 import React from "react";
-import { Play, UploadCloud, Cpu, Eye, Download, Upload, ArrowLeft } from "lucide-react";
+import { Play, UploadCloud, Cpu, Layers, Download, Upload, ArrowLeft, Save, Rocket } from "lucide-react";
 
 interface HeaderProps {
   mode: "design" | "execution";
@@ -31,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
   onDeploy,
 }) => {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [nameFocused, setNameFocused] = React.useState(false);
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -39,126 +40,265 @@ export const Header: React.FC<HeaderProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
         const json = JSON.parse(event.target?.result as string);
         onImportJSON(json);
-      } catch (err) {
+      } catch {
         alert("Failed to parse workflow JSON file. Please ensure it is a valid workflow specification.");
       }
     };
     reader.readAsText(file);
-    e.target.value = ""; // reset
+    e.target.value = "";
   };
+
+  const hasErrors = validation ? !validation.isValid : false;
+
+  const btnGhost: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 7,
+    padding: "6px 13px",
+    background: "var(--bg-elev)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--r-md)",
+    color: "var(--text-dim)",
+    fontSize: 13,
+    fontWeight: 500,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  };
+
+  const btnIcon: React.CSSProperties = {
+    width: 32,
+    height: 32,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "var(--bg-elev)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--r-sm)",
+    color: "var(--text-dim)",
+    cursor: "pointer",
+    flexShrink: 0,
+  };
+
+  const btnPrimary: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 7,
+    padding: "6px 14px",
+    background: "var(--green)",
+    border: "none",
+    borderRadius: "var(--r-md)",
+    color: "#11210a",
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  };
+
+  const divider: React.CSSProperties = {
+    width: 1,
+    height: 22,
+    background: "var(--border)",
+    flexShrink: 0,
+  };
+
   return (
-    <header className="h-16 px-6 bg-zinc-950 border-b border-zinc-900 flex items-center justify-between z-10 select-none">
-      {/* Brand logo & title */}
-      <div className="flex items-center space-x-3">
+    <header
+      style={{
+        height: 56,
+        flexShrink: 0,
+        borderBottom: "1px solid var(--border)",
+        background: "var(--bg-elev)",
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+        padding: "0 16px",
+        userSelect: "none",
+        zIndex: 10,
+      }}
+    >
+      {/* Left section */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
         {onBackToDashboard && (
           <button
             onClick={onBackToDashboard}
-            className="flex items-center space-x-1.5 text-zinc-400 hover:text-font-white bg-zinc-900 hover:bg-zinc-850 border border-zinc-850 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer mr-1"
+            style={btnIcon}
+            title="Back to Dashboard"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Dashboard</span>
+            <ArrowLeft style={{ width: 15, height: 15 }} />
           </button>
         )}
-        <div className="bg-brand-green/10 p-2 rounded-lg border border-brand-green/20">
-          <Cpu className="w-4 h-4 text-brand-green" />
-        </div>
-        <div className="flex items-center space-x-2">
-          <input
-            type="text"
-            value={workflowName}
-            onChange={(e) => onRenameWorkflow(e.target.value)}
-            className="text-sm font-semibold text-font-white bg-transparent border-b border-transparent hover:border-zinc-800 focus:border-brand-green/40 focus:outline-none transition-all px-1"
-          />
-          <span className="text-[9px] bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded font-mono text-zinc-500 font-bold uppercase tracking-wider">
-            v{workflowVersion || "1.0.0"}
-          </span>
+
+        <div style={divider} />
+
+        {/* Workflow name input */}
+        <input
+          type="text"
+          value={workflowName}
+          onChange={(e) => onRenameWorkflow(e.target.value)}
+          onFocus={() => setNameFocused(true)}
+          onBlur={() => setNameFocused(false)}
+          style={{
+            background: "transparent",
+            border: `1px solid ${nameFocused ? "var(--border-strong)" : "transparent"}`,
+            borderRadius: 6,
+            fontFamily: "var(--font-heading)",
+            fontWeight: 600,
+            fontSize: 15,
+            color: "var(--text)",
+            width: 190,
+            padding: "5px 8px",
+            outline: "none",
+            transition: "border-color 0.15s",
+          }}
+        />
+
+        {/* Version badge */}
+        <span
+          style={{
+            fontSize: 11,
+            fontFamily: "var(--font-mono)",
+            fontWeight: 600,
+            color: "var(--green)",
+            background: "var(--green-dim)",
+            padding: "2px 8px",
+            borderRadius: 4,
+            flexShrink: 0,
+          }}
+        >
+          v{workflowVersion || "1.0.0"}
+        </span>
+      </div>
+
+      {/* Center: Mode toggle (absolute center via margin auto) */}
+      <div style={{ flex: 1, display: "flex", justifyContent: "center" }}>
+        <div
+          style={{
+            display: "inline-flex",
+            background: "var(--bg-sunken)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--r-md)",
+            padding: 4,
+            gap: 4,
+          }}
+        >
+          <button
+            onClick={() => setMode("design")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 7,
+              padding: "5px 13px",
+              borderRadius: 6,
+              border: "none",
+              background: mode === "design" ? "var(--bg-card-hover)" : "transparent",
+              color: mode === "design" ? "var(--text)" : "var(--text-dim)",
+              fontSize: 13,
+              fontWeight: 500,
+              cursor: "pointer",
+              transition: "background 0.15s, color 0.15s",
+            }}
+          >
+            <Layers style={{ width: 14, height: 14 }} />
+            Canvas Designer
+          </button>
+          <button
+            onClick={() => setMode("execution")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 7,
+              padding: "5px 13px",
+              borderRadius: 6,
+              border: "none",
+              background: mode === "execution" ? "var(--bg-card-hover)" : "transparent",
+              color: mode === "execution" ? "var(--text)" : "var(--text-dim)",
+              fontSize: 13,
+              fontWeight: 500,
+              cursor: "pointer",
+              transition: "background 0.15s, color 0.15s",
+            }}
+          >
+            <Play style={{ width: 14, height: 14 }} />
+            Simulations
+          </button>
         </div>
       </div>
 
-      {/* Mode selectors */}
-      <div className="flex bg-zinc-900/60 p-0.5 rounded-lg border border-zinc-800/80 space-x-0.5">
-        <button
-          onClick={() => setMode("design")}
-          className={`flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all ${
-            mode === "design"
-              ? "bg-zinc-800 text-font-white shadow-sm shadow-black/30 border border-zinc-700/30"
-              : "text-zinc-400 hover:text-font-white"
-          }`}
-        >
-          <Eye className="w-3.5 h-3.5" />
-          <span>Canvas Designer</span>
-        </button>
-        <button
-          onClick={() => setMode("execution")}
-          className={`flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all ${
-            mode === "execution"
-              ? "bg-zinc-800 text-font-white shadow-sm shadow-black/30 border border-zinc-700/30"
-              : "text-zinc-400 hover:text-font-white"
-          }`}
-        >
-          <Play className="w-3.5 h-3.5" />
-          <span>Simulations</span>
-        </button>
-      </div>
-
-      {/* Action buttons */}
-      <div className="flex items-center space-x-3">
+      {/* Right section */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
         {mode === "design" && (
           <>
-            <button
-              onClick={handleImportClick}
-              className="flex items-center justify-center text-zinc-500 hover:text-font-white bg-zinc-900/50 hover:bg-zinc-800/80 border border-zinc-850 p-1.5 rounded-lg transition-all cursor-pointer"
-              title="Import JSON"
-            >
-              <Upload className="w-3.5 h-3.5" />
+            <button onClick={handleImportClick} style={btnIcon} title="Import JSON">
+              <Download style={{ width: 14, height: 14 }} />
             </button>
             <input
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
               accept=".json"
-              className="hidden"
+              style={{ display: "none" }}
             />
-            <button
-              onClick={onExportJSON}
-              className="flex items-center justify-center text-zinc-500 hover:text-font-white bg-zinc-900/50 hover:bg-zinc-800/80 border border-zinc-850 p-1.5 rounded-lg transition-all cursor-pointer"
-              title="Export JSON"
-            >
-              <Download className="w-3.5 h-3.5" />
+            <button onClick={onExportJSON} style={btnIcon} title="Export JSON">
+              <Upload style={{ width: 14, height: 14 }} />
             </button>
-            <div className="h-4 w-px bg-zinc-800" />
-            <button
-              onClick={onSave}
-              className="bg-zinc-900 hover:bg-zinc-850 text-zinc-300 hover:text-font-white border border-zinc-800 hover:border-zinc-750 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-            >
+
+            <div style={divider} />
+
+            <button onClick={onSave} style={btnGhost} title="Save Draft">
+              <Save style={{ width: 13, height: 13 }} />
               Save Draft
             </button>
+
             <button
               onClick={onPublish}
-              disabled={validation ? !validation.isValid : false}
-              className="flex items-center space-x-1.5 bg-brand-green hover:bg-brand-green/90 disabled:bg-zinc-800 text-font-black disabled:text-zinc-650 font-bold px-3.5 py-1.5 rounded-lg text-xs transition-all shadow-md shadow-brand-green/10 disabled:shadow-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              disabled={hasErrors}
+              style={{
+                ...btnGhost,
+                opacity: hasErrors ? 0.45 : 1,
+                cursor: hasErrors ? "not-allowed" : "pointer",
+              }}
+              title="Publish"
             >
-              <UploadCloud className="w-3.5 h-3.5 shrink-0" />
-              <span>Publish</span>
+              <UploadCloud style={{ width: 13, height: 13 }} />
+              Publish
             </button>
+
             <button
               onClick={onDeploy}
-              disabled={validation ? !validation.isValid : false}
-              className="flex items-center space-x-1.5 bg-sky-500 hover:bg-sky-400 disabled:bg-zinc-800 text-font-black disabled:text-zinc-650 font-bold px-3.5 py-1.5 rounded-lg text-xs transition-all shadow-md shadow-sky-500/10 disabled:shadow-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              disabled={hasErrors}
+              style={{
+                ...btnPrimary,
+                opacity: hasErrors ? 0.45 : 1,
+                cursor: hasErrors ? "not-allowed" : "pointer",
+              }}
+              title="Deploy"
             >
-              <Cpu className="w-3.5 h-3.5 shrink-0" />
-              <span>Deploy</span>
+              <Rocket style={{ width: 13, height: 13 }} />
+              Deploy
             </button>
           </>
         )}
+
         {mode === "execution" && (
-          <span className="text-[10px] bg-brand-green/5 text-brand-green border border-brand-green/20 px-2.5 py-1 rounded-full font-mono font-bold tracking-widest uppercase">
+          <span
+            style={{
+              fontSize: 11,
+              fontFamily: "var(--font-mono)",
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "var(--green)",
+              background: "var(--green-dim)",
+              border: "1px solid rgba(121,189,3,0.25)",
+              padding: "4px 12px",
+              borderRadius: 99,
+            }}
+          >
             Simulation Room Active
           </span>
         )}

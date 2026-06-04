@@ -1,6 +1,134 @@
 import React, { useState, useEffect } from "react";
-import { X, Save, Edit3, Settings } from "lucide-react";
+import {
+  Trash2,
+  Save,
+  Landmark,
+  Sparkles,
+  ShieldCheck,
+  UserCheck,
+  Zap,
+  Box,
+  ChevronDown,
+  X,
+} from "lucide-react";
 
+// ─── Design tokens (inline style objects) ──────────────────────────────────────
+const tokens = {
+  bg: "#161616",
+  bgSunken: "#111111",
+  bgElev: "#1c1c1c",
+  bgCard: "#1f1f1f",
+  bgCardHover: "#262626",
+  bgInput: "#181818",
+  border: "rgba(255,255,255,0.06)",
+  borderStrong: "rgba(255,255,255,0.12)",
+  borderFaint: "rgba(255,255,255,0.035)",
+  text: "#ececec",
+  textDim: "#9b9b9b",
+  textFaint: "#686868",
+  green: "#79BD03",
+  greenBright: "#92dd0d",
+  greenDim: "rgba(121,189,3,0.14)",
+  amber: "#F5A623",
+  amberDim: "rgba(245,166,35,0.14)",
+  blue: "#56A6FF",
+  blueDim: "rgba(86,166,255,0.14)",
+  violet: "#B98AFF",
+  violetDim: "rgba(185,138,255,0.14)",
+  coral: "#FF6F61",
+  coralDim: "rgba(255,111,97,0.14)",
+  fontMono: "ui-monospace, monospace",
+  rSm: "6px",
+  rMd: "10px",
+  rLg: "14px",
+  rXl: "20px",
+};
+
+// ─── Category → color mapping ──────────────────────────────────────────────────
+function getCategoryColors(category: string) {
+  switch (category) {
+    case "Banking":
+      return { bg: tokens.blueDim, color: tokens.blue, bright: tokens.blue };
+    case "AI":
+      return { bg: tokens.violetDim, color: tokens.violet, bright: tokens.violet };
+    case "Compliance":
+    case "Human Review":
+      return { bg: tokens.amberDim, color: tokens.amber, bright: tokens.amber };
+    case "Trigger":
+      return { bg: tokens.greenDim, color: tokens.green, bright: tokens.greenBright };
+    default:
+      return { bg: tokens.blueDim, color: tokens.blue, bright: tokens.blue };
+  }
+}
+
+function getCategoryIcon(category: string) {
+  switch (category) {
+    case "Banking":
+      return <Landmark size={20} />;
+    case "AI":
+      return <Sparkles size={20} />;
+    case "Compliance":
+      return <ShieldCheck size={20} />;
+    case "Human Review":
+      return <UserCheck size={20} />;
+    case "Trigger":
+      return <Zap size={20} />;
+    default:
+      return <Box size={20} />;
+  }
+}
+
+// ─── Shared sub-components ─────────────────────────────────────────────────────
+const sectionStyle: React.CSSProperties = {
+  borderBottom: `1px solid ${tokens.border}`,
+  padding: "16px 18px",
+};
+
+const sectionHeaderStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginBottom: 12,
+};
+
+const sectionTitleStyle: React.CSSProperties = {
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.05em",
+  textTransform: "uppercase",
+  color: tokens.textFaint,
+};
+
+const fieldLabelStyle: React.CSSProperties = {
+  display: "block",
+  fontSize: 11,
+  fontWeight: 600,
+  letterSpacing: "0.04em",
+  textTransform: "uppercase",
+  color: tokens.textFaint,
+  marginBottom: 7,
+};
+
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  background: tokens.bgInput,
+  border: `1px solid ${tokens.border}`,
+  borderRadius: tokens.rSm,
+  padding: "9px 11px",
+  fontSize: 13,
+  color: tokens.text,
+  outline: "none",
+  boxSizing: "border-box",
+  fontFamily: "inherit",
+};
+
+const monoInputStyle: React.CSSProperties = {
+  ...inputStyle,
+  fontFamily: tokens.fontMono,
+  fontSize: 12.5,
+};
+
+// ─── Interfaces ────────────────────────────────────────────────────────────────
 interface NodePropertiesPanelProps {
   selectedNode: any;
   nodeDefinitions: any[];
@@ -14,6 +142,7 @@ interface NodePropertiesPanelProps {
   edges: any[];
 }
 
+// ─── Main component ────────────────────────────────────────────────────────────
 export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
   selectedNode,
   nodeDefinitions,
@@ -33,12 +162,19 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
   const [isEndNode, setIsEndNode] = useState(false);
   const [assignedUser, setAssignedUser] = useState("");
   const [joinType, setJoinType] = useState<"AND" | "OR" | "XOR">("AND");
-  const [outputMergeStrategies, setOutputMergeStrategies] = useState<Record<string, "overwrite" | "append" | "merge" | "array">>({});
+  const [outputMergeStrategies, setOutputMergeStrategies] = useState<
+    Record<string, "overwrite" | "append" | "merge" | "array">
+  >({});
   const [triggerId, setTriggerId] = useState("");
-  const [triggerParams, setTriggerParams] = useState<Array<{ id: string; name: string; type: string; required: boolean }>>([]);
+  const [triggerParams, setTriggerParams] = useState<
+    Array<{ id: string; name: string; type: string; required: boolean }>
+  >([]);
   const [triggerOnVarianceOnly, setTriggerOnVarianceOnly] = useState(false);
+  const [trashHover, setTrashHover] = useState(false);
 
-  const nodeDef = nodeDefinitions.find((def) => def.id === selectedNode?.data?.nodeDefinitionId);
+  const nodeDef = nodeDefinitions.find(
+    (def) => def.id === selectedNode?.data?.nodeDefinitionId
+  );
 
   const incomingEdges = edges.filter((e: any) => e.target === selectedNode?.id);
   const incomingEdgesCount = incomingEdges.length;
@@ -52,22 +188,23 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
       setIsStartNode(selectedNode.data.isStartNode || false);
       setIsEndNode(selectedNode.data.isEndNode || false);
       setAssignedUser(selectedNode.data.assignedUser || "");
-      setJoinType(isJoinNode ? "AND" : (selectedNode.data.joinType || "AND"));
+      setJoinType(isJoinNode ? "AND" : selectedNode.data.joinType || "AND");
       setOutputMergeStrategies(selectedNode.data.outputMergeStrategies || {});
       setTriggerId(selectedNode.data.triggerId || "");
       setTriggerOnVarianceOnly(selectedNode.data.triggerOnVarianceOnly || false);
-      // Convert object-based triggerParams to array-based if needed
+
       const params = selectedNode.data.triggerParams;
       if (Array.isArray(params)) {
         setTriggerParams(params);
-      } else if (params && typeof params === 'object') {
-        // Convert old object format to new array format
-        const arrayParams = Object.entries(params).map(([name, config]: [string, any]) => ({
-          id: `${name}-${Date.now()}`,
-          name,
-          type: config.type || 'string',
-          required: config.required || false
-        }));
+      } else if (params && typeof params === "object") {
+        const arrayParams = Object.entries(params).map(
+          ([name, config]: [string, any]) => ({
+            id: `${name}-${Date.now()}`,
+            name,
+            type: config.type || "string",
+            required: config.required || false,
+          })
+        );
         setTriggerParams(arrayParams);
       } else {
         setTriggerParams([]);
@@ -77,49 +214,52 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
 
   if (!selectedNode || !nodeDef) return null;
 
-  // Find predecessor nodes connected to this node
-  const predecessors = [];
+  // ── Predecessor logic ──────────────────────────────────────────────────────
+  const predecessors: any[] = [];
   if (nodes && edges) {
     for (const edge of incomingEdges) {
       const predNode = nodes.find((n: any) => n.id === edge.source);
-      if (predNode) {
-        predecessors.push(predNode);
-      }
+      if (predNode) predecessors.push(predNode);
     }
   }
 
-  // Gather required verifier skills from self and predecessors
   const inferredVerifierSkills = new Set<string>();
-  
-  // 1. Check selected node's own implemented skills
-  const selfSkills = selectedNode.data?.implementedSkills || nodeDef.implementedSkills || [];
+  const selfSkills =
+    selectedNode.data?.implementedSkills || nodeDef.implementedSkills || [];
   for (const skillId of selfSkills) {
     const skill = skills.find((s) => s.agent_skill_id === skillId);
     if (skill?.verificationRequirement?.requiredSkills) {
-      skill.verificationRequirement.requiredSkills.forEach((hs: string) => inferredVerifierSkills.add(hs));
+      skill.verificationRequirement.requiredSkills.forEach((hs: string) =>
+        inferredVerifierSkills.add(hs)
+      );
     }
   }
-
-  // 2. Check predecessors' implemented skills
   for (const predNode of predecessors) {
-    const predDef = nodeDefinitions.find((def) => def.id === predNode.data?.nodeDefinitionId);
-    const predSkills = predNode.data?.implementedSkills || predDef?.implementedSkills || [];
+    const predDef = nodeDefinitions.find(
+      (def) => def.id === predNode.data?.nodeDefinitionId
+    );
+    const predSkills =
+      predNode.data?.implementedSkills || predDef?.implementedSkills || [];
     for (const skillId of predSkills) {
       const skill = skills.find((s) => s.agent_skill_id === skillId);
       if (skill?.verificationRequirement?.requiredSkills) {
-        skill.verificationRequirement.requiredSkills.forEach((hs: string) => inferredVerifierSkills.add(hs));
+        skill.verificationRequirement.requiredSkills.forEach((hs: string) =>
+          inferredVerifierSkills.add(hs)
+        );
       }
     }
   }
-  
   const requiredSkillsArray = Array.from(inferredVerifierSkills);
 
+  // ── Handlers ───────────────────────────────────────────────────────────────
   const handleSave = () => {
-    // Convert array-based triggerParams back to object format for storage
-    const triggerParamsObject = triggerParams.reduce((acc, param) => {
-      acc[param.name] = { type: param.type, required: param.required };
-      return acc;
-    }, {} as Record<string, { type: string; required: boolean }>);
+    const triggerParamsObject = triggerParams.reduce(
+      (acc, param) => {
+        acc[param.name] = { type: param.type, required: param.required };
+        return acc;
+      },
+      {} as Record<string, { type: string; required: boolean }>
+    );
 
     onUpdateNode(selectedNode.id, {
       ...selectedNode.data,
@@ -137,7 +277,11 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
     });
   };
 
-  const handleMappingChange = (type: "input" | "output", paramKey: string, stateKey: string) => {
+  const handleMappingChange = (
+    type: "input" | "output",
+    paramKey: string,
+    stateKey: string
+  ) => {
     if (type === "input") {
       setInputMappings((prev) => ({ ...prev, [paramKey]: stateKey }));
     } else {
@@ -148,12 +292,16 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
   const getAncestorStateKeys = () => {
     if (!selectedNode || !nodes || !edges) return [];
     const ancestors = new Set<string>();
-    const queue = edges.filter((e: any) => e.target === selectedNode.id).map((e: any) => e.source);
+    const queue = edges
+      .filter((e: any) => e.target === selectedNode.id)
+      .map((e: any) => e.source);
     while (queue.length > 0) {
       const currId = queue.shift()!;
       if (!ancestors.has(currId)) {
         ancestors.add(currId);
-        const currPreds = edges.filter((e: any) => e.target === currId).map((e: any) => e.source);
+        const currPreds = edges
+          .filter((e: any) => e.target === currId)
+          .map((e: any) => e.source);
         queue.push(...currPreds);
       }
     }
@@ -162,11 +310,11 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
       const ancestorNode = nodes.find((n: any) => n.id === ancestorId);
       if (ancestorNode) {
         if (ancestorNode.data?.nodeDefinitionId === "NODE-TRIGGER") {
-          const triggerParams = ancestorNode.data.triggerParams;
-          if (triggerParams) {
-            const paramNames = Array.isArray(triggerParams)
-              ? triggerParams.map((p: any) => p.name)
-              : Object.keys(triggerParams);
+          const tp = ancestorNode.data.triggerParams;
+          if (tp) {
+            const paramNames = Array.isArray(tp)
+              ? tp.map((p: any) => p.name)
+              : Object.keys(tp);
             paramNames.forEach((name) => {
               if (name && typeof name === "string" && name.trim()) {
                 keys.add(name.trim());
@@ -202,447 +350,765 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
     return Array.from(keys);
   };
 
+  // ── Derived display values ─────────────────────────────────────────────────
+  const category = nodeDef.metadata?.category || "";
+  const catColors = getCategoryColors(category);
+  const catIcon = getCategoryIcon(category);
+  const isHumanReview =
+    nodeDef.executionMode === "human" || category === "Human Review";
+  const isTriggerNode = nodeDef.id === "NODE-TRIGGER";
+
+  const joinDescriptions: Record<string, string> = {
+    AND: "Wait for all incoming branches before proceeding.",
+    OR: "Proceed as soon as any one incoming branch completes.",
+    XOR: "Proceed on first completion, cancel remaining branches.",
+  };
+
+  // ── JSX ────────────────────────────────────────────────────────────────────
   return (
-    <aside className="w-80 bg-zinc-900 border-l border-zinc-800 flex flex-col h-full select-none shadow-2xl z-10">
-      {/* Header */}
-      <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
-        <h3 className="text-sm font-heading font-semibold text-font-white tracking-wider uppercase flex items-center space-x-2">
-          <Settings className="w-4 h-4 text-brand-green" />
-          <span>Properties Panel</span>
-        </h3>
-        <button
-          onClick={onClose}
-          className="text-zinc-500 hover:text-font-white bg-zinc-950/60 p-1.5 rounded-lg border border-zinc-800 transition-colors cursor-pointer"
+    <aside
+      style={{
+        width: 320,
+        background: tokens.bgElev,
+        borderLeft: `1px solid ${tokens.border}`,
+        height: "100%",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        flexShrink: 0,
+        userSelect: "none",
+      }}
+    >
+      {/* ── Identity header ── */}
+      <div
+        style={{
+          padding: "16px 18px",
+          borderBottom: `1px solid ${tokens.border}`,
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        {/* NodeChip */}
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 8,
+            background: catColors.bg,
+            color: catColors.bright,
+            display: "grid",
+            placeItems: "center",
+            flexShrink: 0,
+          }}
         >
-          <X className="w-4 h-4" />
+          {catIcon}
+        </div>
+
+        {/* Labels */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: tokens.text,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {nodeDef.name}
+          </div>
+          <div
+            style={{
+              fontSize: 11,
+              fontFamily: tokens.fontMono,
+              color: catColors.bright,
+              marginTop: 2,
+            }}
+          >
+            {category}
+          </div>
+        </div>
+
+        {/* Trash button */}
+        <button
+          onClick={() => onDeleteNode(selectedNode.id)}
+          onMouseEnter={() => setTrashHover(true)}
+          onMouseLeave={() => setTrashHover(false)}
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: tokens.rSm,
+            background: trashHover ? tokens.coralDim : "transparent",
+            border: `1px solid ${trashHover ? tokens.coral : tokens.border}`,
+            color: trashHover ? tokens.coral : tokens.textFaint,
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            transition: "all 0.15s",
+            flexShrink: 0,
+          }}
+        >
+          <Trash2 size={15} />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 custom-scrollbar">
-        {/* Node Metadata Summary */}
-        <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800/80">
-          <span className="text-[9px] bg-brand-green/10 text-brand-green border border-brand-green/20 px-2 py-0.5 rounded uppercase font-mono tracking-wider block w-fit mb-2">
-            {nodeDef.metadata.category} Node
-          </span>
-          <div className="font-heading text-xs font-semibold text-font-white">{nodeDef.name}</div>
-          <div className="text-[10px] text-zinc-500 font-mono mt-1">ID: {selectedNode.id}</div>
-          <p className="text-[10px] text-zinc-400 mt-2 leading-relaxed">
-            {nodeDef.description}
-          </p>
+      {/* ── Scrollable body ── */}
+      <div style={{ flex: 1, overflowY: "auto" }}>
+
+        {/* Section 1: Label & Configuration */}
+        <div style={sectionStyle}>
+          <div style={sectionHeaderStyle}>
+            <span style={sectionTitleStyle}>Label &amp; Configuration</span>
+          </div>
+
+          <label style={fieldLabelStyle}>Node Label</label>
+          <input
+            type="text"
+            value={nodeName}
+            onChange={(e) => setNodeName(e.target.value)}
+            placeholder="e.g. Credit Check L1"
+            style={inputStyle}
+            onFocus={(e) =>
+              (e.currentTarget.style.border = `1px solid rgba(121,189,3,0.5)`)
+            }
+            onBlur={(e) =>
+              (e.currentTarget.style.border = `1px solid ${tokens.border}`)
+            }
+          />
+
+          {/* Start / End toggles */}
+          {(isTriggerNode || true) && (
+            <div style={{ marginTop: 14, display: "flex", gap: 18 }}>
+              {isTriggerNode && (
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    fontSize: 12,
+                    color: tokens.textDim,
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isStartNode}
+                    onChange={(e) => setIsStartNode(e.target.checked)}
+                    style={{ accentColor: tokens.green, width: 14, height: 14 }}
+                  />
+                  Start Node
+                </label>
+              )}
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 7,
+                  fontSize: 12,
+                  color: tokens.textDim,
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={isEndNode}
+                  onChange={(e) => setIsEndNode(e.target.checked)}
+                  style={{ accentColor: tokens.green, width: 14, height: 14 }}
+                />
+                End Node
+              </label>
+            </div>
+          )}
         </div>
 
-        {/* Implemented Skills Section (Read-Only) */}
-        {selfSkills && selfSkills.length > 0 && (
-          <div className="space-y-2 bg-zinc-950 p-3 rounded-xl border border-zinc-800/80">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              🛡️ Implemented Skills (Read-Only)
-            </span>
-            <div className="space-y-2">
-              {selfSkills.map((skillId: string) => {
-                const skill = skills.find((s: any) => s.agent_skill_id === skillId);
+        {/* Section 2: Join Strategy */}
+        {isJoinNode && (
+          <div style={sectionStyle}>
+            <div style={sectionHeaderStyle}>
+              <span style={sectionTitleStyle}>Join Strategy</span>
+            </div>
+
+            <div style={{ display: "flex", gap: 6 }}>
+              {(["AND", "OR", "XOR"] as const).map((jt) => {
+                const active = joinType === jt;
                 return (
-                  <div key={skillId} className="p-2 bg-zinc-900 border border-zinc-800/50 rounded-lg text-[10px] space-y-1">
-                    <div className="flex justify-between items-center">
-                      <span className="font-mono text-zinc-300 font-bold">{skillId}</span>
-                      {skill?.verificationRequirement && (
-                        <span className={`text-[8px] px-1 py-0.2 rounded font-semibold border ${
-                          skill.verificationRequirement.required 
-                            ? "bg-red-950/40 text-red-450 border-red-900/30" 
-                            : "bg-zinc-850/50 text-zinc-500 border-zinc-800"
-                        }`}>
-                          {skill.verificationRequirement.required ? "Compulsory" : "Optional"}
-                        </span>
-                      )}
-                    </div>
-                    {skill ? (
-                      <>
-                        <div className="text-zinc-200 font-semibold">{skill.name}</div>
-                        <div className="text-zinc-450 text-[9.5px] leading-relaxed">{skill.description}</div>
-                        {skill.verificationRequirement?.requiredSkills && skill.verificationRequirement.requiredSkills.length > 0 && (
-                          <div className="pt-1 flex flex-col gap-0.5 border-t border-zinc-800/60 mt-1">
-                            <span className="text-[8px] text-zinc-500 uppercase font-mono">Verifier requirements:</span>
-                            <div className="flex flex-wrap gap-1">
-                              {skill.verificationRequirement.requiredSkills.map((hs: string) => (
-                                <span key={hs} className="text-[7.5px] px-1 bg-amber-950/40 text-amber-400 border border-amber-900/30 rounded font-mono">
-                                  {hs}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="text-zinc-500 italic">Details not found in registry</div>
-                    )}
-                  </div>
+                  <button
+                    key={jt}
+                    onClick={() => !isJoinNode && setJoinType(jt)}
+                    style={{
+                      flex: 1,
+                      padding: "9px 0",
+                      borderRadius: tokens.rSm,
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: isJoinNode ? "not-allowed" : "pointer",
+                      background: active ? tokens.greenDim : tokens.bgInput,
+                      border: `1px solid ${active ? tokens.green : tokens.border}`,
+                      color: active ? tokens.greenBright : tokens.textDim,
+                      transition: "all 0.15s",
+                    }}
+                  >
+                    {jt}
+                  </button>
                 );
               })}
+            </div>
+
+            <div
+              style={{
+                fontSize: 11.5,
+                color: tokens.textFaint,
+                marginTop: 8,
+              }}
+            >
+              {isJoinNode
+                ? "Locked to AND — multiple parallel branches converge here."
+                : joinDescriptions[joinType]}
             </div>
           </div>
         )}
 
-        {/* Custom Node Label */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-            Custom Node Label
-          </label>
-          <div className="relative">
-            <Edit3 className="absolute left-3 top-2.5 w-4 h-4 text-zinc-650" />
-            <input
-              type="text"
-              value={nodeName}
-              onChange={(e) => setNodeName(e.target.value)}
-              className="w-full bg-zinc-950 text-xs text-font-white border border-zinc-800 hover:border-zinc-700 focus:border-brand-green/70 rounded-lg pl-9 pr-3 py-2.5 focus:outline-none transition-all"
-              placeholder="e.g. Credit Check L1"
-            />
-          </div>
-        </div>
+        {/* Section 3: Input Parameter Bindings */}
+        {!isTriggerNode &&
+          Object.keys(nodeDef.inputSchema?.properties || {}).length > 0 && (
+            <div style={sectionStyle}>
+              <div style={sectionHeaderStyle}>
+                <span style={sectionTitleStyle}>Input Parameter Bindings</span>
+                <span style={{ fontSize: 10, color: tokens.textFaint }}>
+                  reads from state
+                </span>
+              </div>
 
-        {/* Node Type Flags (Start / End) */}
-        <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800/80 space-y-3">
-          <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-            📌 Workflow Role
-          </div>
-          <div className="flex items-center space-x-4">
-            {nodeDef.id === "NODE-TRIGGER" && (
-              <label className="flex items-center space-x-2 text-xs text-font-white cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={isStartNode}
-                  onChange={(e) => setIsStartNode(e.target.checked)}
-                  className="w-4 h-4 rounded border-zinc-800 bg-zinc-900 text-brand-green focus:ring-0 focus:ring-offset-0"
-                />
-                <span>Start Node</span>
-              </label>
-            )}
-            <label className="flex items-center space-x-2 text-xs text-font-white cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={isEndNode}
-                onChange={(e) => setIsEndNode(e.target.checked)}
-                className="w-4 h-4 rounded border-zinc-800 bg-zinc-900 text-brand-green focus:ring-0 focus:ring-offset-0"
-              />
-              <span>End Node</span>
-            </label>
-          </div>
-        </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {Object.entries(nodeDef.inputSchema?.properties || {}).map(
+                  ([paramName, schemaVal]: [string, any]) => {
+                    const isRequired =
+                      nodeDef.inputSchema?.required?.includes(paramName);
+                    const value = inputMappings[paramName] || "";
+                    return (
+                      <div key={paramName}>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            fontFamily: tokens.fontMono,
+                            color: tokens.textDim,
+                            marginBottom: 5,
+                            display: "flex",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <span>
+                            {paramName}
+                            {isRequired && (
+                              <span style={{ color: tokens.coral }}> *</span>
+                            )}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 10,
+                              color: tokens.textFaint,
+                              fontFamily: tokens.fontMono,
+                            }}
+                          >
+                            {schemaVal.type}
+                          </span>
+                        </div>
+                        <SearchableStateKeySelect
+                          type="input"
+                          value={value}
+                          options={getAncestorStateKeys()}
+                          onChange={(val) =>
+                            handleMappingChange("input", paramName, val)
+                          }
+                        />
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+          )}
 
-        {/* Trigger ID Configuration (Only for NODE-TRIGGER) */}
-        {nodeDef.id === "NODE-TRIGGER" && (
-          <div className="space-y-1.5 bg-zinc-950 p-3 rounded-xl border border-zinc-800/80">
-            <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              🔗 Trigger ID (Webhook Endpoint)
-            </label>
-            <input
-              type="text"
-              value={triggerId}
-              onChange={(e) => setTriggerId(e.target.value)}
-              className="w-full bg-zinc-950 text-xs text-font-white border border-zinc-800 hover:border-zinc-700 focus:border-brand-green/70 rounded-lg px-3 py-2.5 focus:outline-none transition-all font-mono"
-              placeholder="e.g. loan-processing-trigger"
-            />
-            <p className="text-[8.5px] text-zinc-500 leading-tight">
-              This ID will be used in the webhook URL: /api/v1/workflow-engine/triggers/{triggerId}
-            </p>
-          </div>
-        )}
+        {/* Section 4: Output Parameter Bindings */}
+        {!isTriggerNode &&
+          Object.keys(nodeDef.outputSchema?.properties || {}).length > 0 && (
+            <div style={sectionStyle}>
+              <div style={sectionHeaderStyle}>
+                <span style={sectionTitleStyle}>Output Parameter Bindings</span>
+                <span style={{ fontSize: 10, color: tokens.textFaint }}>
+                  writes to state
+                </span>
+              </div>
 
-        {/* Trigger Input Parameters (Only for NODE-TRIGGER) */}
-        {nodeDef.id === "NODE-TRIGGER" && (
-          <div className="space-y-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800/80">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                📥 Trigger Input Parameters
-              </span>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {Object.entries(nodeDef.outputSchema?.properties || {}).map(
+                  ([paramName, schemaVal]: [string, any]) => {
+                    const isRequired =
+                      nodeDef.outputSchema?.required?.includes(paramName);
+                    const value = outputMappings[paramName] || "";
+                    const strategy = outputMergeStrategies[paramName] || "overwrite";
+
+                    return (
+                      <div key={paramName}>
+                        {/* Header row */}
+                        <div
+                          style={{
+                            fontSize: 12,
+                            fontFamily: tokens.fontMono,
+                            color: tokens.textDim,
+                            marginBottom: 6,
+                            display: "flex",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <span>
+                            {paramName}
+                            {isRequired && (
+                              <span style={{ color: tokens.coral }}> *</span>
+                            )}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 10,
+                              color: tokens.textFaint,
+                              fontFamily: tokens.fontMono,
+                            }}
+                          >
+                            {schemaVal.type}
+                          </span>
+                        </div>
+
+                        {/* Two-column row: key input + merge select */}
+                        <div style={{ display: "flex", gap: 6 }}>
+                          {/* Key input */}
+                          <div style={{ flex: 1 }}>
+                            <div style={{ ...fieldLabelStyle, marginBottom: 4 }}>
+                              key
+                            </div>
+                            <SearchableStateKeySelect
+                              type="output"
+                              value={value}
+                              options={getExistingOutputStateKeys()}
+                              onChange={(val) =>
+                                handleMappingChange("output", paramName, val)
+                              }
+                            />
+                          </div>
+
+                          {/* Merge select */}
+                          <div style={{ width: 108, flexShrink: 0 }}>
+                            <div style={{ ...fieldLabelStyle, marginBottom: 4 }}>
+                              merge
+                            </div>
+                            <div style={{ position: "relative" }}>
+                              <select
+                                value={strategy}
+                                onChange={(e) =>
+                                  setOutputMergeStrategies((prev) => ({
+                                    ...prev,
+                                    [paramName]: e.target.value as any,
+                                  }))
+                                }
+                                style={{
+                                  appearance: "none",
+                                  width: "100%",
+                                  background: tokens.bgInput,
+                                  border: `1px solid ${tokens.border}`,
+                                  borderRadius: tokens.rSm,
+                                  padding: "9px 28px 9px 9px",
+                                  fontSize: 12,
+                                  color: tokens.text,
+                                  outline: "none",
+                                  cursor: "pointer",
+                                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23686868' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
+                                  backgroundRepeat: "no-repeat",
+                                  backgroundPosition: "right 8px center",
+                                }}
+                              >
+                                <option value="overwrite">Overwrite</option>
+                                <option value="append">Append</option>
+                                <option value="merge">Merge</option>
+                                <option value="array">Array</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+          )}
+
+        {/* Section 5: Trigger Settings */}
+        {isTriggerNode && (
+          <div style={sectionStyle}>
+            <div style={sectionHeaderStyle}>
+              <span style={sectionTitleStyle}>Trigger Settings</span>
               <button
                 onClick={() => {
                   const newParam = {
                     id: `param-${Date.now()}`,
                     name: `param${triggerParams.length + 1}`,
                     type: "string",
-                    required: false
+                    required: false,
                   };
                   setTriggerParams((prev) => [...prev, newParam]);
                 }}
-                className="text-[8.5px] bg-brand-green/10 text-brand-green border border-brand-green/20 px-2 py-1 rounded hover:bg-brand-green/20 transition-colors cursor-pointer"
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: tokens.green,
+                  background: tokens.greenDim,
+                  border: `1px solid rgba(121,189,3,0.25)`,
+                  borderRadius: tokens.rSm,
+                  padding: "4px 10px",
+                  cursor: "pointer",
+                }}
               >
-                + Add Parameter
+                + Add Param
               </button>
             </div>
-            <div className="space-y-2">
-              {triggerParams.map((param) => (
-                <div key={param.id} className="flex items-center gap-1.5 bg-zinc-900 p-2 rounded-lg border border-zinc-800 flex-wrap">
-                  <input
-                    type="text"
-                    value={param.name}
-                    onChange={(e) => {
-                      setTriggerParams((prev) =>
-                        prev.map((p) =>
-                          p.id === param.id ? { ...p, name: e.target.value } : p
-                        )
-                      );
+
+            {/* Webhook slug */}
+            <label style={fieldLabelStyle}>Webhook Slug</label>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                background: tokens.bgInput,
+                border: `1px solid ${tokens.border}`,
+                borderRadius: tokens.rSm,
+                overflow: "hidden",
+                marginBottom: 14,
+              }}
+            >
+              <span
+                style={{
+                  padding: "9px 10px",
+                  fontSize: 12,
+                  fontFamily: tokens.fontMono,
+                  color: tokens.textFaint,
+                  borderRight: `1px solid ${tokens.border}`,
+                  whiteSpace: "nowrap",
+                  background: tokens.bgSunken,
+                }}
+              >
+                /hooks/
+              </span>
+              <input
+                type="text"
+                value={triggerId}
+                onChange={(e) => setTriggerId(e.target.value)}
+                placeholder="loan-processing-trigger"
+                style={{
+                  flex: 1,
+                  background: "transparent",
+                  border: "none",
+                  outline: "none",
+                  padding: "9px 11px",
+                  fontSize: 12.5,
+                  fontFamily: tokens.fontMono,
+                  color: tokens.text,
+                }}
+              />
+            </div>
+
+            {/* Input schema param list */}
+            {triggerParams.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {triggerParams.map((param) => (
+                  <div
+                    key={param.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      background: tokens.bgCard,
+                      border: `1px solid ${tokens.border}`,
+                      borderRadius: tokens.rSm,
+                      padding: "8px 10px",
+                      flexWrap: "wrap",
                     }}
-                    className="flex-1 min-w-[120px] bg-zinc-950 text-xs text-font-white border border-zinc-800 rounded px-2 py-1.5 focus:outline-none focus:border-brand-green/70 font-mono"
-                    placeholder="parameterName"
-                  />
-                  <select
-                    value={param.type}
-                    onChange={(e) => {
-                      setTriggerParams((prev) =>
-                        prev.map((p) =>
-                          p.id === param.id ? { ...p, type: e.target.value } : p
-                        )
-                      );
-                    }}
-                    className="bg-zinc-950 text-xs text-zinc-300 border border-zinc-800 rounded px-2 py-1.5 focus:outline-none focus:border-brand-green/70 min-w-[70px]"
                   >
-                    <option value="string">string</option>
-                    <option value="number">number</option>
-                    <option value="boolean">boolean</option>
-                    <option value="object">object</option>
-                    <option value="array">array</option>
-                  </select>
-                  <label className="flex items-center space-x-1 text-[10px] text-zinc-400 cursor-pointer whitespace-nowrap">
                     <input
-                      type="checkbox"
-                      checked={param.required}
-                      onChange={(e) => {
+                      type="text"
+                      value={param.name}
+                      onChange={(e) =>
                         setTriggerParams((prev) =>
                           prev.map((p) =>
-                            p.id === param.id ? { ...p, required: e.target.checked } : p
+                            p.id === param.id
+                              ? { ...p, name: e.target.value }
+                              : p
                           )
-                        );
+                        )
+                      }
+                      style={{
+                        ...monoInputStyle,
+                        width: "auto",
+                        flex: 1,
+                        minWidth: 100,
+                        padding: "6px 8px",
+                        fontSize: 12,
                       }}
-                      className="w-3 h-3 rounded border-zinc-800 bg-zinc-900 text-brand-green focus:ring-0 flex-shrink-0"
+                      placeholder="paramName"
                     />
-                    <span>Req</span>
-                  </label>
-                  <button
-                    onClick={() => {
-                      setTriggerParams((prev) => prev.filter((p) => p.id !== param.id));
-                    }}
-                    className="text-zinc-500 hover:text-red-400 transition-colors cursor-pointer flex-shrink-0"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <p className="text-[8.5px] text-zinc-500 leading-tight">
-              These parameters define the webhook API input. They will be written to state as-is when the trigger is invoked.
-            </p>
+                    <select
+                      value={param.type}
+                      onChange={(e) =>
+                        setTriggerParams((prev) =>
+                          prev.map((p) =>
+                            p.id === param.id
+                              ? { ...p, type: e.target.value }
+                              : p
+                          )
+                        )
+                      }
+                      style={{
+                        appearance: "none",
+                        background: tokens.bgInput,
+                        border: `1px solid ${tokens.border}`,
+                        borderRadius: tokens.rSm,
+                        padding: "6px 24px 6px 8px",
+                        fontSize: 12,
+                        fontFamily: tokens.fontMono,
+                        color: tokens.textDim,
+                        outline: "none",
+                        cursor: "pointer",
+                        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23686868' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "right 6px center",
+                        minWidth: 70,
+                      }}
+                    >
+                      <option value="string">string</option>
+                      <option value="number">number</option>
+                      <option value="boolean">boolean</option>
+                      <option value="object">object</option>
+                      <option value="array">array</option>
+                    </select>
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                        fontSize: 11,
+                        color: tokens.textDim,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={param.required}
+                        onChange={(e) =>
+                          setTriggerParams((prev) =>
+                            prev.map((p) =>
+                              p.id === param.id
+                                ? { ...p, required: e.target.checked }
+                                : p
+                            )
+                          )
+                        }
+                        style={{
+                          accentColor: tokens.green,
+                          width: 12,
+                          height: 12,
+                        }}
+                      />
+                      Req
+                    </label>
+                    <button
+                      onClick={() =>
+                        setTriggerParams((prev) =>
+                          prev.filter((p) => p.id !== param.id)
+                        )
+                      }
+                      style={{
+                        color: tokens.textFaint,
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        display: "grid",
+                        placeItems: "center",
+                        padding: 2,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        {/* Human Verifier Assignment (Only for Human Review nodes) */}
-        {(nodeDef.executionMode === "human" || nodeDef.metadata?.category === "Human Review") && (
-          <div className="space-y-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800/80">
-            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              👤 Assign Human Verifier
-            </div>
-            
-            {/* Inferred required skills */}
-            <div className="space-y-1">
-              <span className="text-[8px] text-zinc-500 uppercase font-mono block">Inferred Required Skills:</span>
-              {requiredSkillsArray.length > 0 ? (
-                <div className="flex flex-wrap gap-1">
-                  {requiredSkillsArray.map((hs) => (
-                    <span key={hs} className="text-[8.5px] px-1.5 py-0.5 bg-amber-950/45 text-amber-400 border border-amber-900/30 rounded font-mono">
-                      {hs}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-[9px] text-zinc-500 italic block">No specific skills required</span>
-              )}
+        {/* Section 6: Human Review Settings */}
+        {isHumanReview && (
+          <div style={sectionStyle}>
+            <div style={sectionHeaderStyle}>
+              <span style={sectionTitleStyle}>Human Review Settings</span>
             </div>
 
-            {/* Selector */}
-            <div className="space-y-1.5">
-              <label className="text-[9.5px] font-bold text-zinc-450 uppercase block">Select Verifier:</label>
+            {/* Assignee select */}
+            <label style={fieldLabelStyle}>Assignee</label>
+            <div style={{ position: "relative", marginBottom: 14 }}>
               <select
                 value={assignedUser}
                 onChange={(e) => setAssignedUser(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-805 hover:border-zinc-700 text-xs text-font-white rounded-lg p-2 focus:outline-none focus:border-brand-green/70 transition-colors"
+                style={{
+                  appearance: "none",
+                  width: "100%",
+                  background: tokens.bgInput,
+                  border: `1px solid ${tokens.border}`,
+                  borderRadius: tokens.rSm,
+                  padding: "9px 28px 9px 11px",
+                  fontSize: 13,
+                  color: tokens.text,
+                  outline: "none",
+                  cursor: "pointer",
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23686868' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
+                  backgroundRepeat: "no-repeat",
+                  backgroundPosition: "right 10px center",
+                }}
               >
                 <option value="">-- Unassigned --</option>
                 {humans.map((h: any) => {
-                  // Check if human matches all required skills
                   const isQualified = requiredSkillsArray.every((reqSkill) =>
                     h.skills?.includes(reqSkill)
                   );
                   return (
                     <option key={h.id} value={h.id}>
-                      {h.name} ({h.level || "L1"}) {isQualified ? "✓ Qualified" : "⚠ Unqualified"}
+                      {h.name} ({h.level || "L1"}){" "}
+                      {isQualified ? "✓" : "⚠"}
                     </option>
                   );
                 })}
               </select>
             </div>
 
-            {/* Optional Variance Trigger Toggle */}
-            <div className="flex items-center space-x-2.5 pt-2 border-t border-zinc-900/60 mt-1">
+            {/* Required credentials badges (amber) */}
+            {requiredSkillsArray.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ ...fieldLabelStyle, marginBottom: 6 }}>
+                  Required Skills
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {requiredSkillsArray.map((hs) => (
+                    <span
+                      key={hs}
+                      style={{
+                        fontSize: 11,
+                        fontFamily: tokens.fontMono,
+                        padding: "3px 8px",
+                        background: tokens.amberDim,
+                        color: tokens.amber,
+                        border: `1px solid rgba(245,166,35,0.25)`,
+                        borderRadius: tokens.rSm,
+                      }}
+                    >
+                      {hs}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Implemented skills (gray badges) */}
+            {selfSkills.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ ...fieldLabelStyle, marginBottom: 6 }}>
+                  Implemented Skills
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {selfSkills.map((sid: string) => (
+                    <span
+                      key={sid}
+                      style={{
+                        fontSize: 11,
+                        fontFamily: tokens.fontMono,
+                        padding: "3px 8px",
+                        background: "rgba(255,255,255,0.04)",
+                        color: tokens.textDim,
+                        border: `1px solid ${tokens.border}`,
+                        borderRadius: tokens.rSm,
+                      }}
+                    >
+                      {sid}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Bypass condition toggle */}
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 9,
+                fontSize: 12,
+                color: tokens.textDim,
+                cursor: "pointer",
+                paddingTop: 10,
+                borderTop: `1px solid ${tokens.borderFaint}`,
+              }}
+            >
               <input
                 type="checkbox"
-                id="triggerOnVarianceOnlyCheckbox"
                 checked={triggerOnVarianceOnly}
                 onChange={(e) => setTriggerOnVarianceOnly(e.target.checked)}
-                className="w-4 h-4 rounded border-zinc-800 bg-zinc-900 text-brand-green focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                style={{ accentColor: tokens.green, width: 14, height: 14 }}
               />
-              <label htmlFor="triggerOnVarianceOnlyCheckbox" className="text-[10px] font-semibold text-zinc-350 select-none cursor-pointer leading-tight">
-                Trigger only if previous node has variance
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* Parallelism & Join Settings */}
-        {nodeDef.id !== "NODE-TRIGGER" && (
-          <div className="space-y-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800/80">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              🔀 Parallelism & Join Settings
-            </span>
-            <div className="space-y-1.5">
-              <label className="text-[9.5px] font-bold text-zinc-450 uppercase block">Join Type:</label>
-              {isJoinNode ? (
-                <div className="space-y-1">
-                  <select
-                    disabled
-                    value="AND"
-                    className="w-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-500 rounded-lg p-2 cursor-not-allowed opacity-70 font-medium"
-                  >
-                    <option value="AND">AND (Wait for all predecessors)</option>
-                  </select>
-                  <p className="text-[8.5px] text-amber-500 font-sans leading-tight">
-                    ⚠️ Locked to AND (Barrier) because multiple parallel flows reach this common node.
-                  </p>
-                </div>
-              ) : (
-                <select
-                  value={joinType}
-                  onChange={(e) => setJoinType(e.target.value as any)}
-                  className="w-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs text-font-white rounded-lg p-2 focus:outline-none focus:border-brand-green/70 transition-colors"
-                >
-                  <option value="AND">AND (Wait for all predecessors)</option>
-                  <option value="OR">OR (Trigger on any predecessor)</option>
-                  <option value="XOR">XOR (Trigger first, cancel others)</option>
-                </select>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Input Parameters Mappings */}
-        {nodeDef.id !== "NODE-TRIGGER" && (
-          <div className="space-y-3">
-            <div className="border-b border-zinc-850 pb-1 flex items-center justify-between">
-              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                📥 Input Parameter Bindings
-              </span>
-              <span className="text-[9px] text-zinc-500 font-sans">Reads from database</span>
-            </div>
-
-            {Object.entries(nodeDef.inputSchema?.properties || {}).map(([paramName, schemaVal]: [string, any]) => {
-              const isRequired = nodeDef.inputSchema?.required?.includes(paramName);
-              const value = inputMappings[paramName] || "";
-
-              return (
-                <div key={paramName} className="space-y-1 relative">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-zinc-300 font-medium">
-                      {paramName} {isRequired && <span className="text-red-500">*</span>}
-                    </span>
-                    <span className="text-[9px] text-zinc-500 font-mono capitalize">
-                      {schemaVal.type}
-                    </span>
-                  </div>
-                  <SearchableStateKeySelect
-                    type="input"
-                    value={value}
-                    options={getAncestorStateKeys()}
-                    onChange={(val) => handleMappingChange("input", paramName, val)}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Output Parameters Mappings */}
-        {nodeDef.id !== "NODE-TRIGGER" && (
-          <div className="space-y-3">
-            <div className="border-b border-zinc-850 pb-1 flex items-center justify-between">
-              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                📤 Output Parameter Bindings
-              </span>
-              <span className="text-[9px] text-zinc-500 font-sans">Writes to database</span>
-            </div>
-
-            {Object.entries(nodeDef.outputSchema?.properties || {}).map(([paramName, schemaVal]: [string, any]) => {
-              const isRequired = nodeDef.outputSchema?.required?.includes(paramName);
-              const value = outputMappings[paramName] || "";
-              const strategy = outputMergeStrategies[paramName] || "overwrite";
-
-              return (
-                <div key={paramName} className="space-y-2 relative border border-zinc-850/30 p-2.5 rounded-lg bg-zinc-950/40">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-zinc-300 font-semibold">
-                      {paramName} {isRequired && <span className="text-red-500">*</span>}
-                    </span>
-                    <span className="text-[9px] text-zinc-500 font-mono capitalize">
-                      {schemaVal.type}
-                    </span>
-                  </div>
-                  <SearchableStateKeySelect
-                    type="output"
-                    value={value}
-                    options={getExistingOutputStateKeys()}
-                    onChange={(val) => handleMappingChange("output", paramName, val)}
-                  />
-
-                  <div className="flex items-center space-x-2 text-[10px]">
-                    <span className="text-zinc-500 font-sans">Merge Strategy:</span>
-                    <select
-                      value={strategy}
-                      onChange={(e) => {
-                        const newStrat = e.target.value;
-                        setOutputMergeStrategies((prev) => ({ ...prev, [paramName]: newStrat as any }));
-                      }}
-                      className="bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 rounded px-1.5 py-0.5 focus:outline-none focus:border-brand-green/70 transition-colors"
-                    >
-                      <option value="overwrite">Overwrite</option>
-                      <option value="append">Append</option>
-                      <option value="merge">Merge</option>
-                      <option value="array">Array</option>
-                    </select>
-                  </div>
-                </div>
-              );
-            })}
+              Trigger only on variance from previous node
+            </label>
           </div>
         )}
       </div>
 
-      {/* Save & Delete Button Footer */}
-      <div className="p-4 border-t border-zinc-800 bg-zinc-950/20 flex flex-col space-y-2">
+      {/* ── Footer: Save ── */}
+      <div
+        style={{
+          padding: "14px 18px",
+          borderTop: `1px solid ${tokens.border}`,
+          background: tokens.bgSunken,
+        }}
+      >
         <button
           onClick={handleSave}
-          className="w-full bg-brand-green hover:bg-brand-green/90 text-font-black font-semibold py-2.5 rounded-lg text-sm flex items-center justify-center space-x-2 transition-all shadow-md shadow-brand-green/10 hover:shadow-brand-green/20 cursor-pointer"
+          style={{
+            width: "100%",
+            background: tokens.green,
+            color: "#0a0a0a",
+            fontWeight: 700,
+            fontSize: 13,
+            padding: "10px 0",
+            borderRadius: tokens.rSm,
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 7,
+            transition: "opacity 0.15s",
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
+          onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
         >
-          <Save className="w-4 h-4 text-font-black" />
-          <span>Apply Changes</span>
-        </button>
-        <button
-          onClick={() => onDeleteNode(selectedNode.id)}
-          className="w-full bg-red-950/40 hover:bg-red-900/60 text-red-400 font-semibold py-2 rounded-lg text-xs flex items-center justify-center space-x-2 transition-all border border-red-900/30 hover:border-red-500/50 cursor-pointer animate-pulse"
-        >
-          <X className="w-3.5 h-3.5" />
-          <span>Delete Node</span>
+          <Save size={15} />
+          Apply Changes
         </button>
       </div>
     </aside>
   );
 };
 
+// ─── SearchableStateKeySelect ──────────────────────────────────────────────────
 interface SearchableStateKeySelectProps {
   type: "input" | "output";
   value: string;
@@ -675,8 +1141,16 @@ const SearchableStateKeySelect: React.FC<SearchableStateKeySelectProps> = ({
     !options.includes(search.trim());
 
   return (
-    <div className="relative">
-      <div className="flex bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus-within:border-brand-green/70 rounded-lg overflow-hidden transition-all">
+    <div style={{ position: "relative" }}>
+      <div
+        style={{
+          display: "flex",
+          background: tokens.bgInput,
+          border: `1px solid ${tokens.border}`,
+          borderRadius: tokens.rSm,
+          overflow: "hidden",
+        }}
+      >
         <input
           type="text"
           value={search}
@@ -685,24 +1159,31 @@ const SearchableStateKeySelect: React.FC<SearchableStateKeySelectProps> = ({
             setTimeout(() => {
               setIsOpen(false);
               if (type === "input") {
-                if (!options.includes(search)) {
-                  setSearch(value);
-                }
+                if (!options.includes(search)) setSearch(value);
               } else {
-                if (search.trim() !== "") {
-                  onChange(search.trim());
-                }
+                if (search.trim() !== "") onChange(search.trim());
               }
             }, 200);
           }}
           onChange={(e) => {
             setSearch(e.target.value);
-            if (type === "output") {
-              onChange(e.target.value);
-            }
+            if (type === "output") onChange(e.target.value);
           }}
-          className="w-full bg-transparent text-xs text-font-white px-3 py-2 focus:outline-none font-mono"
-          placeholder={type === "input" ? "Select predecessor key..." : "Select or type new key..."}
+          placeholder={
+            type === "input"
+              ? "Select predecessor key..."
+              : "Select or type new key..."
+          }
+          style={{
+            flex: 1,
+            background: "transparent",
+            border: "none",
+            outline: "none",
+            padding: "8px 10px",
+            fontSize: 12.5,
+            fontFamily: tokens.fontMono,
+            color: tokens.text,
+          }}
         />
         <button
           type="button"
@@ -710,14 +1191,43 @@ const SearchableStateKeySelect: React.FC<SearchableStateKeySelectProps> = ({
             e.preventDefault();
             setIsOpen(!isOpen);
           }}
-          className="px-2.5 text-zinc-500 hover:text-zinc-300 border-l border-zinc-850 bg-zinc-900/40 text-xs focus:outline-none transition-colors"
+          style={{
+            padding: "0 10px",
+            background: "rgba(255,255,255,0.03)",
+            borderLeft: `1px solid ${tokens.border}`,
+            color: tokens.textFaint,
+            border: "none",
+            cursor: "pointer",
+            display: "grid",
+            placeItems: "center",
+          }}
         >
-          {isOpen ? "▲" : "▼"}
+          <ChevronDown
+            size={12}
+            style={{
+              transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+              transition: "transform 0.15s",
+            }}
+          />
         </button>
       </div>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-1 bg-zinc-950 border border-zinc-800 rounded-lg shadow-2xl max-h-48 overflow-y-auto z-50 py-1 font-mono text-xs custom-scrollbar">
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            marginTop: 4,
+            background: tokens.bgCard,
+            border: `1px solid ${tokens.borderStrong}`,
+            borderRadius: tokens.rSm,
+            boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+            maxHeight: 192,
+            overflowY: "auto",
+            zIndex: 50,
+          }}
+        >
           {filteredOptions.map((opt) => (
             <button
               key={opt}
@@ -727,16 +1237,34 @@ const SearchableStateKeySelect: React.FC<SearchableStateKeySelectProps> = ({
                 setSearch(opt);
                 setIsOpen(false);
               }}
-              className={`w-full text-left px-3 py-2 hover:bg-zinc-800 hover:text-brand-green text-zinc-300 block transition-colors border-b border-zinc-900/50 last:border-b-0 ${
-                opt === value ? "text-brand-green bg-zinc-900/20 font-semibold" : ""
-              }`}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                padding: "8px 12px",
+                fontSize: 12,
+                fontFamily: tokens.fontMono,
+                color: opt === value ? tokens.greenBright : tokens.textDim,
+                background:
+                  opt === value ? tokens.greenDim : "transparent",
+                border: "none",
+                borderBottom: `1px solid ${tokens.borderFaint}`,
+                cursor: "pointer",
+                display: "block",
+              }}
             >
               {opt}
             </button>
           ))}
 
           {filteredOptions.length === 0 && !canCreateNew && (
-            <div className="px-3 py-2 text-zinc-500 italic text-[11px]">
+            <div
+              style={{
+                padding: "10px 12px",
+                fontSize: 11,
+                color: tokens.textFaint,
+                fontStyle: "italic",
+              }}
+            >
               No keys available
             </div>
           )}
@@ -748,7 +1276,19 @@ const SearchableStateKeySelect: React.FC<SearchableStateKeySelectProps> = ({
                 onChange(search.trim());
                 setIsOpen(false);
               }}
-              className="w-full text-left px-3 py-2.5 bg-brand-green/10 text-brand-green hover:bg-brand-green/20 block font-semibold transition-colors border-t border-zinc-900/50"
+              style={{
+                width: "100%",
+                textAlign: "left",
+                padding: "9px 12px",
+                fontSize: 12,
+                fontFamily: tokens.fontMono,
+                color: tokens.greenBright,
+                background: tokens.greenDim,
+                border: "none",
+                borderTop: `1px solid ${tokens.border}`,
+                cursor: "pointer",
+                fontWeight: 600,
+              }}
             >
               + Create "{search.trim()}"
             </button>

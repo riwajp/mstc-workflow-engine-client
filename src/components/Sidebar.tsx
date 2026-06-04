@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Wallet, Brain, Shield, UserCheck, Layers, Activity, Search, Cpu } from "lucide-react";
+import { Search, Zap, Activity, Brain, Shield, UserCheck, Layers, Info } from "lucide-react";
 
 interface NodeDefinition {
   id: string;
@@ -22,111 +22,308 @@ interface SidebarProps {
   skills: any[];
 }
 
+// ── Design tokens (inline – no Tailwind dependency) ──────────────────────────
+const t = {
+  bgElev: "#1c1c1c",
+  bgSunken: "#111111",
+  bgCardHover: "#262626",
+  border: "rgba(255,255,255,0.06)",
+  borderStrong: "rgba(255,255,255,0.12)",
+  textFaint: "#686868",
+  textDim: "#9b9b9b",
+  text: "#ececec",
+  // category palettes [bg, text]
+  green: ["rgba(121,189,3,0.14)", "#92dd0d"] as [string, string],
+  blue: ["rgba(86,166,255,0.14)", "#56A6FF"] as [string, string],
+  amber: ["rgba(245,166,35,0.14)", "#F5A623"] as [string, string],
+  violet: ["rgba(185,138,255,0.14)", "#B98AFF"] as [string, string],
+  coral: ["rgba(255,111,97,0.14)", "#FF6F61"] as [string, string],
+  neutral: ["rgba(255,255,255,0.06)", "#9b9b9b"] as [string, string],
+};
+
+function getCategoryPalette(category: string): [string, string] {
+  switch (category) {
+    case "NODE-TRIGGER":
+    case "Trigger":
+      return t.green;
+    case "Banking":
+    case "Work Nodes":
+    case "AI":
+      return category === "AI" ? t.violet : t.blue;
+    case "Compliance":
+    case "Human Review":
+      return t.amber;
+    case "Decision":
+      return t.violet;
+    case "Exit":
+      return t.coral;
+    default:
+      return t.neutral;
+  }
+}
+
+function getCategoryIcon(category: string) {
+  switch (category) {
+    case "NODE-TRIGGER":
+    case "Trigger":
+      return Zap;
+    case "Banking":
+    case "Work Nodes":
+      return Activity;
+    case "AI":
+      return Brain;
+    case "Compliance":
+      return Shield;
+    case "Human Review":
+      return UserCheck;
+    default:
+      return Layers;
+  }
+}
+
+// ── Tooltip ───────────────────────────────────────────────────────────────────
+interface TooltipProps {
+  node: NodeDefinition;
+  skills: any[];
+}
+
+const NodeTooltip: React.FC<TooltipProps> = ({ node, skills: allSkills }) => {
+  const inputKeys = Object.keys(node.inputSchema?.properties || {});
+  const outputKeys = Object.keys(node.outputSchema?.properties || {});
+  const skillCount = node.implementedSkills?.length ?? 0;
+
+  const kvRow = (label: string, value: string) => (
+    <div key={label} style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 3 }}>
+      <span
+        style={{
+          fontFamily: "var(--font-mono, ui-monospace, monospace)",
+          fontSize: 11,
+          color: t.textFaint,
+          minWidth: 34,
+        }}
+      >
+        {label}
+      </span>
+      <span
+        style={{
+          fontFamily: "var(--font-mono, ui-monospace, monospace)",
+          fontSize: 11,
+          color: t.textDim,
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: "calc(100% + 10px)",
+        top: "50%",
+        transform: "translateY(-50%)",
+        zIndex: 50,
+        width: 230,
+        background: t.bgSunken,
+        border: `1px solid ${t.borderStrong}`,
+        borderRadius: 10,
+        padding: 12,
+        boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+        pointerEvents: "none",
+      }}
+    >
+      <div style={{ fontWeight: 600, fontSize: 13, color: t.text, marginBottom: 6 }}>
+        {node.name}
+      </div>
+      <div style={{ fontSize: 12, color: t.textDim, lineHeight: 1.45, marginBottom: 8 }}>
+        {node.description}
+      </div>
+      {kvRow("In", inputKeys.length > 0 ? inputKeys.slice(0, 3).join(", ") : "—")}
+      {kvRow("Out", outputKeys.length > 0 ? outputKeys.slice(0, 3).join(", ") : "—")}
+      {kvRow("Skills", String(skillCount))}
+      {kvRow("Mode", node.executionMode || "—")}
+    </div>
+  );
+};
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
 export const Sidebar: React.FC<SidebarProps> = ({ nodeDefinitions, skills }) => {
   const [searchTerm, setSearchTerm] = useState("");
-  const [hoveredNode, setHoveredNode] = useState<{ node: NodeDefinition; top: number } | null>(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
 
-
-  // Group node definitions by category
-  const categories = Array.from(new Set(nodeDefinitions.map((d) => d.metadata.category || "General")));
+  const categories = Array.from(
+    new Set(nodeDefinitions.map((d) => d.metadata.category || "General"))
+  );
 
   const onDragStart = (event: React.DragEvent, nodeType: string) => {
     event.dataTransfer.setData("application/reactflow", nodeType);
     event.dataTransfer.effectAllowed = "move";
   };
 
-  const getIcon = (category: string) => {
-    switch (category) {
-      case "Banking":
-        return <Wallet className="w-4 h-4 text-emerald-400" />;
-      case "AI":
-        return <Brain className="w-4 h-4 text-violet-400" />;
-      case "Compliance":
-        return <Shield className="w-4 h-4 text-amber-400" />;
-      case "Human Review":
-        return <UserCheck className="w-4 h-4 text-sky-400" />;
-      case "Work Nodes":
-        return <Cpu className="w-4 h-4 text-violet-400" />;
-      default:
-        return <Layers className="w-4 h-4 text-zinc-400" />;
-    }
-  };
-
-  const filteredNodes = nodeDefinitions.filter((node) => {
-    const matchesSearch =
+  const filteredNodes = nodeDefinitions.filter(
+    (node) =>
       node.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      node.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesSearch;
-  });
+      node.description.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
-    <aside className="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col h-full select-none">
-      <div className="p-4 border-b border-zinc-800">
-        <h3 className="text-sm font-heading font-semibold text-font-white tracking-wider uppercase mb-3 flex items-center space-x-2">
-          <Activity className="w-4 h-4 text-brand-green" />
-          <span>Nodes Catalog</span>
-        </h3>
-        
+    <aside
+      style={{
+        width: 248,
+        minWidth: 248,
+        background: "#1c1c1c",
+        borderRight: `1px solid ${t.border}`,
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        overflow: "hidden",
+        userSelect: "none",
+      }}
+    >
+      {/* ── Top section ── */}
+      <div style={{ padding: "14px 14px 10px" }}>
+        <div
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+            color: t.textFaint,
+            marginBottom: 10,
+          }}
+        >
+          Nodes Catalog
+        </div>
+
         {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-500" />
+        <div style={{ position: "relative" }}>
+          <Search
+            size={16}
+            style={{
+              position: "absolute",
+              left: 10,
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: t.textFaint,
+              pointerEvents: "none",
+            }}
+          />
           <input
             type="text"
-            placeholder="Search canvas nodes..."
+            placeholder="Search nodes…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-zinc-950 text-xs text-font-white border border-zinc-800 hover:border-zinc-700 focus:border-brand-green/70 rounded-lg pl-9 pr-3 py-2.5 focus:outline-none transition-all placeholder:text-zinc-600"
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              background: "var(--bg-input, #141414)",
+              border: `1px solid ${inputFocused ? "rgba(121,189,3,0.5)" : t.border}`,
+              borderRadius: 6,
+              padding: "7px 10px 7px 32px",
+              fontSize: 12.5,
+              color: t.text,
+              outline: "none",
+              transition: "border-color 0.15s",
+            }}
           />
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-        <p className="text-[11px] text-zinc-500 leading-relaxed bg-zinc-950/40 p-2.5 rounded-lg border border-zinc-800/40 mb-2">
-          💡 Drag nodes onto the graph canvas to connect them and configure state data flow pipelines.
-        </p>
-
+      {/* ── Scrollable body ── */}
+      <div
+        style={{
+          flex: 1,
+          padding: "0 10px 16px",
+          overflowY: "auto",
+        }}
+      >
         {categories.map((category) => {
-          const categoryNodes = filteredNodes.filter((node) => node.metadata.category === category);
+          const categoryNodes = filteredNodes.filter(
+            (n) => (n.metadata.category || "General") === category
+          );
           if (categoryNodes.length === 0) return null;
 
+          const [chipBg, chipColor] = getCategoryPalette(category);
+          const IconComp = getCategoryIcon(category);
+
           return (
-            <div key={category} className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-zinc-400 px-1 py-1">
-                <span className="flex items-center space-x-2">
-                  {getIcon(category)}
-                  <span>{category}</span>
-                </span>
-                <span className="bg-zinc-800 text-[10px] px-1.5 py-0.5 rounded text-zinc-400 font-mono">
-                  {categoryNodes.length}
-                </span>
+            <div key={category}>
+              {/* Group header */}
+              <div
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: "0.05em",
+                  textTransform: "uppercase",
+                  color: t.textFaint,
+                  padding: "8px 4px 6px",
+                }}
+              >
+                {category}
               </div>
 
-              <div className="grid gap-2">
+              {/* Items */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {categoryNodes.map((node) => {
+                  const isHovered = hoveredNodeId === node.id;
                   return (
                     <div
                       key={node.id}
-                      className="group relative bg-zinc-950/50 hover:bg-zinc-800/70 border border-zinc-800 hover:border-zinc-700/80 rounded-xl p-3 cursor-grab active:cursor-grabbing transition-all select-none duration-250 hover:scale-[1.01]"
-                      onDragStart={(event) => onDragStart(event, node.id)}
-                      onMouseEnter={(event) => {
-                        const rect = event.currentTarget.getBoundingClientRect();
-                        setHoveredNode({ node, top: rect.top });
-                      }}
-                      onMouseLeave={() => setHoveredNode(null)}
                       draggable
+                      onDragStart={(e) => onDragStart(e, node.id)}
+                      onMouseEnter={() => setHoveredNodeId(node.id)}
+                      onMouseLeave={() => setHoveredNodeId(null)}
+                      style={{
+                        position: "relative",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 9,
+                        padding: "8px 9px",
+                        borderRadius: 6,
+                        cursor: "grab",
+                        background: isHovered ? t.bgCardHover : "transparent",
+                        transition: "background 0.12s",
+                      }}
                     >
-                      <div className="flex items-start justify-between">
-                        <h4 className="text-xs font-semibold text-font-white group-hover:text-brand-green transition-colors">
-                          {node.name}
-                        </h4>
-                        <span className="text-[10px] text-zinc-500 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded capitalize">
-                          {node.executionMode}
-                        </span>
+                      {/* NodeChip */}
+                      <div
+                        style={{
+                          width: 28,
+                          height: 28,
+                          minWidth: 28,
+                          borderRadius: 7,
+                          background: chipBg,
+                          color: chipColor,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <IconComp size={15} />
                       </div>
-                      
-                      <p className="text-[10px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">
-                        {node.description}
-                      </p>
+
+                      {/* Name */}
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 500,
+                          color: t.text,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {node.name}
+                      </span>
+
+                      {/* Tooltip (sibling, absolute, pointer-events none) */}
+                      {isHovered && (
+                        <NodeTooltip node={node} skills={skills} />
+                      )}
                     </div>
                   );
                 })}
@@ -136,78 +333,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ nodeDefinitions, skills }) => 
         })}
       </div>
 
-      {/* Floating Info Tooltip Hover Card - rendered outside scrolling overflow div */}
-      {hoveredNode && (() => {
-        const nodeSkills = hoveredNode.node.implementedSkills.map(sId => 
-          skills.find(s => s.agent_skill_id === sId)
-        ).filter(Boolean);
-
-        return (
-          <div 
-            style={{ top: `${hoveredNode.top}px` }}
-            className="pointer-events-none fixed left-[288px] ml-3 w-80 bg-zinc-900 border border-zinc-800 rounded-xl p-4 shadow-2xl z-50 flex flex-col space-y-3 font-sans animate-slide-in"
-          >
-            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
-              <span className="text-xs font-bold text-font-white font-heading">{hoveredNode.node.name}</span>
-              <span className="text-[9px] bg-zinc-950 border border-zinc-800 text-brand-green px-2 py-0.5 rounded font-mono uppercase">
-                ID: {hoveredNode.node.id}
-              </span>
-            </div>
-
-            <p className="text-[11px] text-zinc-400 leading-relaxed">
-              {hoveredNode.node.description}
-            </p>
-
-            {/* Implemented Skill Specs */}
-            {nodeSkills.length > 0 && (
-              <div className="space-y-1 bg-zinc-950/70 p-2.5 rounded-lg border border-zinc-800/60">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
-                  🛡️ Implemented Skill
-                </span>
-                {nodeSkills.map((sk: any) => (
-                  <div key={sk.agent_skill_id} className="text-[10px] text-zinc-300 space-y-1">
-                    <div className="font-semibold text-font-white">{sk.name}</div>
-                    {sk.aiRequirements && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {Object.entries(sk.aiRequirements).map(([k, v]) => (
-                          <span key={k} className="text-[9px] bg-violet-950/40 text-violet-400 border border-violet-850 px-1.5 py-0.2 rounded font-mono">
-                            {k}: {v as string}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {sk.verificationRequirement?.required && (
-                      <div className="text-[9px] bg-sky-950/40 text-sky-400 border border-sky-850 p-1.5 rounded mt-1.5">
-                        ⚠️ Required Sign-off: {sk.verificationRequirement.requiredSkills.join(", ")}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Inputs/Outputs Mappings schemas */}
-            <div className="grid grid-cols-2 gap-2 text-[10px]">
-              <div className="bg-zinc-950/30 p-2 rounded border border-zinc-850">
-                <span className="text-zinc-500 font-bold block mb-1">Input Parameters</span>
-                {Object.keys(hoveredNode.node.inputSchema?.properties || {}).map((k) => (
-                  <div key={k} className="text-zinc-400 font-mono text-[9px] overflow-hidden text-ellipsis">
-                    • {k}
-                  </div>
-                ))}
-              </div>
-              <div className="bg-zinc-950/30 p-2 rounded border border-zinc-850">
-                <span className="text-zinc-500 font-bold block mb-1">Output Parameters</span>
-                {Object.keys(hoveredNode.node.outputSchema?.properties || {}).map((k) => (
-                  <div key={k} className="text-zinc-400 font-mono text-[9px] overflow-hidden text-ellipsis">
-                    • {k}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* ── Footer ── */}
+      <div
+        style={{
+          padding: "10px 14px",
+          borderTop: `1px solid ${t.border}`,
+          fontSize: 11,
+          color: t.textFaint,
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+        }}
+      >
+        <Info size={13} style={{ flexShrink: 0 }} />
+        Drag onto canvas, or double-click to add
+      </div>
     </aside>
   );
 };
