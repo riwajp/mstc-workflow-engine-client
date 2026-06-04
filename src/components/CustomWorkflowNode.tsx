@@ -98,9 +98,7 @@ function getStatusBorderAndShadow(
   status: Status,
   isStartNode: boolean,
   isEndNode: boolean,
-  nodeDefinitionId: string,
-  catBright: string,
-  catDim: string
+  nodeDefinitionId: string
 ): { borderColor: string; boxShadow: string; animation?: string } {
   switch (status) {
     case "completed":
@@ -214,9 +212,7 @@ export const CustomWorkflowNode: React.FC<any> = ({ data, selected }) => {
     status,
     !!isStartNode,
     !!isEndNode,
-    nodeDefinitionId,
-    palette.bright,
-    palette.dim
+    nodeDefinitionId
   );
 
   const isCurrentStep =

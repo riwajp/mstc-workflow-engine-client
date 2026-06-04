@@ -102,6 +102,10 @@ export const api = {
     const res = await client.get(`/deployments/${id}`);
     return res.data;
   },
+  deleteDeployment: async (id: string) => {
+    const res = await client.delete(`/deployments/${id}`);
+    return res.data;
+  },
   executeDeployment: async (id: string, initialState: any = {}, actorId?: string) => {
     const res = await client.post(`/deployments/${id}/execute`, { initialState, actorId });
     return res.data;

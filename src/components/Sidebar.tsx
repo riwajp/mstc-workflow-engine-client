@@ -87,7 +87,7 @@ interface TooltipProps {
   skills: any[];
 }
 
-const NodeTooltip: React.FC<TooltipProps> = ({ node, skills: allSkills }) => {
+const NodeTooltip: React.FC<TooltipProps> = ({ node }) => {
   const inputKeys = Object.keys(node.inputSchema?.properties || {});
   const outputKeys = Object.keys(node.outputSchema?.properties || {});
   const skillCount = node.implementedSkills?.length ?? 0;

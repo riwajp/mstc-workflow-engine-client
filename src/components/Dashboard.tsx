@@ -102,6 +102,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const [deploymentToDelete, setDeploymentToDelete] = useState<any | null>(null);
+
+  const confirmDeleteDeployment = (dep: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeploymentToDelete(dep);
+  };
+
+  const handleDeleteDeploymentSubmit = async () => {
+    if (deploymentToDelete) {
+      try {
+        await api.deleteDeployment(deploymentToDelete.id);
+        setDeploymentToDelete(null);
+        fetchDeployments();
+      } catch (err: any) {
+        alert(`Failed to delete deployment: ${err.message || String(err)}`);
+      }
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     try {
       const date = new Date(dateStr);
@@ -504,28 +523,48 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             {edgeCount} flows
                           </span>
                         </div>
-                        <button
-                          onClick={() => {
-                            setRunDeployment(dep);
-                            setInitialStateStr("{\n  \n}");
-                          }}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                            background: "var(--blue)",
-                            color: "#0a1521",
-                            fontWeight: 600,
-                            fontSize: 12,
-                            padding: "6px 12px",
-                            borderRadius: "var(--r-sm)",
-                            border: "none",
-                            cursor: "pointer",
-                          }}
-                        >
-                          <Play style={{ width: 12, height: 12 }} />
-                          Run
-                        </button>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <button
+                            onClick={() => {
+                              setRunDeployment(dep);
+                              setInitialStateStr("{\n  \n}");
+                            }}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              background: "var(--blue)",
+                              color: "#0a1521",
+                              fontWeight: 600,
+                              fontSize: 12,
+                              padding: "6px 12px",
+                              borderRadius: "var(--r-sm)",
+                              border: "none",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Play style={{ width: 12, height: 12 }} />
+                            Run
+                          </button>
+                          <button
+                            onClick={(e) => confirmDeleteDeployment(dep, e)}
+                            style={{
+                              width: 28,
+                              height: 28,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              background: "transparent",
+                              border: "1px solid var(--border)",
+                              borderRadius: "var(--r-sm)",
+                              color: "var(--coral)",
+                              cursor: "pointer",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Trash2 style={{ width: 13, height: 13 }} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -1068,6 +1107,119 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <button
                 type="button"
                 onClick={handleDeleteSubmit}
+                style={{
+                  padding: "8px 18px",
+                  background: "var(--coral)",
+                  border: "none",
+                  borderRadius: "var(--r-md)",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Deployment Confirmation Modal */}
+      {deploymentToDelete && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.6)",
+            backdropFilter: "blur(3px)",
+            WebkitBackdropFilter: "blur(3px)",
+            zIndex: 50,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+          onClick={() => setDeploymentToDelete(null)}
+        >
+          <div
+            style={{
+              width: 420,
+              background: "var(--bg-elev)",
+              border: "1px solid var(--border-strong)",
+              borderRadius: "var(--r-xl)",
+              boxShadow: "var(--shadow-pop)",
+              padding: "28px 28px 24px",
+              animation: "popIn 0.18s cubic-bezier(0.34,1.56,0.64,1)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                marginBottom: 14,
+              }}
+            >
+              <div
+                style={{
+                  padding: 8,
+                  background: "rgba(255,111,97,0.12)",
+                  borderRadius: "var(--r-sm)",
+                  border: "1px solid rgba(255,111,97,0.2)",
+                  color: "var(--coral)",
+                  display: "flex",
+                }}
+              >
+                <AlertTriangle style={{ width: 18, height: 18 }} />
+              </div>
+              <h2
+                style={{
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: "var(--text)",
+                  margin: 0,
+                  fontFamily: "var(--font-heading)",
+                }}
+              >
+                Delete Production Deployment
+              </h2>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 24px" }}>
+              Are you sure you want to delete the production deployment{" "}
+              <span style={{ fontWeight: 600, color: "var(--text)" }}>
+                "{deploymentToDelete.name || deploymentToDelete.id}"
+              </span>
+              ? This will remove the deployment from production, but the underlying workflow draft will remain intact. This action cannot be undone.
+            </p>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 10,
+                paddingTop: 18,
+                borderTop: "1px solid var(--border)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setDeploymentToDelete(null)}
+                style={{
+                  padding: "8px 16px",
+                  background: "transparent",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--r-md)",
+                  color: "var(--text-dim)",
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteDeploymentSubmit}
                 style={{
                   padding: "8px 18px",
                   background: "var(--coral)",

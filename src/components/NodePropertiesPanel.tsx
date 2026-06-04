@@ -432,27 +432,51 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
           </div>
         </div>
 
-        {/* Trash button */}
-        <button
-          onClick={() => onDeleteNode(selectedNode.id)}
-          onMouseEnter={() => setTrashHover(true)}
-          onMouseLeave={() => setTrashHover(false)}
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: tokens.rSm,
-            background: trashHover ? tokens.coralDim : "transparent",
-            border: `1px solid ${trashHover ? tokens.coral : tokens.border}`,
-            color: trashHover ? tokens.coral : tokens.textFaint,
-            display: "grid",
-            placeItems: "center",
-            cursor: "pointer",
-            transition: "all 0.15s",
-            flexShrink: 0,
-          }}
-        >
-          <Trash2 size={15} />
-        </button>
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {/* Trash button */}
+          <button
+            onClick={() => onDeleteNode(selectedNode.id)}
+            onMouseEnter={() => setTrashHover(true)}
+            onMouseLeave={() => setTrashHover(false)}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: tokens.rSm,
+              background: trashHover ? tokens.coralDim : "transparent",
+              border: `1px solid ${trashHover ? tokens.coral : tokens.border}`,
+              color: trashHover ? tokens.coral : tokens.textFaint,
+              display: "grid",
+              placeItems: "center",
+              cursor: "pointer",
+              transition: "all 0.15s",
+              flexShrink: 0,
+            }}
+            title="Delete Node"
+          >
+            <Trash2 size={15} />
+          </button>
+
+          {/* Close button */}
+          <button
+            onClick={onClose}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: tokens.rSm,
+              background: "transparent",
+              border: `1px solid ${tokens.border}`,
+              color: tokens.textFaint,
+              display: "grid",
+              placeItems: "center",
+              cursor: "pointer",
+              transition: "all 0.15s",
+              flexShrink: 0,
+            }}
+            title="Close Panel"
+          >
+            <X size={15} />
+          </button>
+        </div>
       </div>
 
       {/* ── Scrollable body ── */}

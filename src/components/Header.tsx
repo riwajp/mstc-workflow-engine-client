@@ -1,5 +1,5 @@
 import React from "react";
-import { Play, UploadCloud, Cpu, Layers, Download, Upload, ArrowLeft, Save, Rocket } from "lucide-react";
+import { Play, UploadCloud, Layers, Download, Upload, ArrowLeft, Save, Rocket } from "lucide-react";
 
 interface HeaderProps {
   mode: "design" | "execution";
